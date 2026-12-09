@@ -1,0 +1,25 @@
+# Compiled binaries and OS artifacts
+bin/
+.DS_Store
+scripts/__pycache__/
+*.o
+
+# LaTeX intermediate build files
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.fls
+paper/*.fdb_latexmk
+paper/*.synctex.gz
+paper/*.toc
+
+# Lean 4 build cache
+lean/.lake/
+
+# Large exploratory / non-winning certificates (keep data/theorem2b_rosette_best_cert.txt!)
+data/theorem2b_pyrene_cert.txt
+data/theorem2b_rosette_cert.txt
+data/theorem2b_rosette_joint_cert.txt
+data/theorem2b_rosette9t_cert.txt
+data/theorem2b_rosette10_cert.txt
+data/theorem2b_rosette10v2_cert.txt

@@ -1,0 +1,67 @@
+# Build & verification Makefile for M2026G (macOS Homebrew GCC / Linux GCC)
+UNAME_S := $(shell uname -s)
+
+ifeq ($(UNAME_S),Darwin)
+  ifeq ($(origin CXX),default)
+    CXX := /opt/homebrew/bin/g++-16
+  endif
+  DEVELOPER_DIR ?= /Library/Developer/CommandLineTools
+  SDKROOT ?= /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk
+  ENV_PREFIX := DEVELOPER_DIR=$(DEVELOPER_DIR)
+  SYSROOT_FLAGS := -isysroot $(SDKROOT)
+else
+  ifeq ($(origin CXX),default)
+    CXX := g++
+  endif
+  ENV_PREFIX :=
+  SYSROOT_FLAGS :=
+endif
+
+CXXFLAGS := -O3 -std=c++20 -march=native -fopenmp -Wall -Wextra $(SYSROOT_FLAGS)
+BIN_DIR := bin
+
+CORE_TARGETS := \
+  $(BIN_DIR)/theorem1_witness_prod \
+  $(BIN_DIR)/optimize_p_odd_basis \
+  $(BIN_DIR)/ice3d_series \
+  $(BIN_DIR)/ice3d_tm \
+  $(BIN_DIR)/theorem2b_rosette_sweep \
+  $(BIN_DIR)/theorem2d_dual_sliced \
+  $(BIN_DIR)/max395_theorem2b_12t \
+  $(BIN_DIR)/verify_12t
+
+.PHONY: all verify verify-lean verify-lower paper paper-en paper-ja clean
+
+all: $(BIN_DIR) $(CORE_TARGETS)
+
+$(BIN_DIR):
+	mkdir -p $(BIN_DIR)
+
+$(BIN_DIR)/%: src/%.cpp | $(BIN_DIR)
+	$(ENV_PREFIX) $(CXX) $(CXXFLAGS) $< -o $@
+
+$(BIN_DIR)/verify_12t: scripts/verify_theorem2b_12t_standalone.cpp | $(BIN_DIR)
+	$(ENV_PREFIX) $(CXX) $(CXXFLAGS) $< -o $@
+
+# Zero-dependency independent Python verification of the certified upper bound (~3.7s)
+verify:
+	python3 scripts/verify_theorem2b_cert.py data/theorem2b_rosette_best_cert.txt
+
+# Machine-check all mathematical proofs in Lean 4 (zero sorry)
+verify-lean:
+	cd lean && lake build
+
+# Quick local Collatz-Wielandt check on 4x5 (~4s)
+verify-lower: $(BIN_DIR)/theorem2d_dual_sliced
+	./$(BIN_DIR)/theorem2d_dual_sliced 4 5 12 4
+
+paper: paper-en paper-ja
+
+paper-en:
+	cd paper && pdflatex -interaction=nonstopmode ice_entropy_chemrxiv.tex && pdflatex -interaction=nonstopmode ice_entropy_chemrxiv.tex
+
+paper-ja:
+	cd paper && lualatex -interaction=nonstopmode ice_entropy_ja.tex && lualatex -interaction=nonstopmode ice_entropy_ja.tex
+
+clean:
+	rm -rf $(BIN_DIR) paper/*.aux paper/*.log paper/*.out paper/*.fls paper/*.fdb_latexmk

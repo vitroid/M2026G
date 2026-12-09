@@ -1,0 +1,22 @@
+=== Theorem 2D Sliced+Factorized Engine: 5x6 (A=30, even-dim=536870912, double RAM=12.00 GB, threads=112) ===
+  [Float Ic it= 1] W_Ic in [1.1961618782, 1.5815771416]  [57.0s]
+  [Float Ic it= 2] W_Ic in [1.3579484184, 1.5206982252]  [110.4s]
+  [Float Ic it= 3] W_Ic in [1.4175252565, 1.5086644708]  [163.7s]
+  [Float Ic it= 4] W_Ic in [1.4545993814, 1.5056172069]  [217.1s]
+  [Float Ic it= 5] W_Ic in [1.4710694228, 1.5048168989]  [270.4s]
+  [Float Ic it= 6] W_Ic in [1.4838020343, 1.5046108421]  [323.6s]
+  [Float Ic it= 7] W_Ic in [1.4965614518, 1.5045596396]  [377.1s]
+  [Float Ic it= 8] W_Ic in [1.5024232814, 1.5045473738]  [430.4s]
+  [Float Ic it= 9] W_Ic in [1.5040580076, 1.5045445358]  [484.1s]
+  [Float Ic it=10] W_Ic in [1.5044372190, 1.5045438975]  [537.5s]
+  [Float Ic it=11] W_Ic in [1.5045207298, 1.5045437570]  [590.7s]
+  [Float Ic it=12] W_Ic in [1.5045388053, 1.5045437321]  [644.0s]
+  [Float Ih it= 1] done  [752.4s]
+  [Float Ih it= 2] done  [859.5s]
+  [Float Ih it= 3] done  [966.8s]
+  [Float Ih it= 4] done  [1073.9s]
+
+>>> Open Tube 5x6 (A=30, even-dim=536870912) | EXACT DOUBLE COLLATZ-WIELANDT CERTIFIED [1315.22s]:
+    W_Ic >= 1.5045434939  (exact CW bracket: [1.5045434939, 1.5045437172])
+    W_Ih >= 1.5045724213  (exact CW bracket: [1.5045724213, 1.5045732684])
+
