@@ -2,7 +2,8 @@
 
 Reproducibility archive, C++20 solvers, explicit numerical certificates, standalone verifiers, and LaTeX manuscript sources accompanying:
 
-> **Masakazu Matsumoto**, *"Hexagonal Ice Has Strictly Higher Residual Entropy than Cubic Ice"* (ChemRxiv preprint, 2026).
+> **Masakazu Matsumoto**, *"Hexagonal Ice Has Strictly Higher Residual Entropy than Cubic Ice"*, ChemRxiv (2026).  
+> Preprint DOI: [10.26434/chemrxiv.15013629/v1](https://chemrxiv.org/doi/full/10.26434/chemrxiv.15013629/v1)
 
 ---
 
