@@ -14,6 +14,13 @@ authors:
     affiliation: "Research Institute for Interdisciplinary Science, Okayama University"
 repository-code: "https://github.com/vitroid/M2026G"
 url: "https://chemrxiv.org/doi/full/10.26434/chemrxiv.15013629/v1"
+identifiers:
+  - type: swh
+    value: "swh:1:rel:7ab4badd3100fe4499404db8f1192c53b56f0718"
+    description: "Software Heritage permanent archive of M2026G v1.0 release (ISO/IEC 18670 SWHID)"
+  - type: swh
+    value: "swh:1:rev:faec8dd2a95a51658ed0b414c1aa8d9131e51943"
+    description: "Software Heritage permanent archive of M2026G v1.0 commit"
 abstract: >-
   Reproducibility archive, C++20 solvers, zero-float 100-bit integer interval-arithmetic
   upper-bound verifier, Collatz-Wielandt open-tube lower-bound engines, Lean 4 formalization

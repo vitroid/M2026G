@@ -1,5 +1,7 @@
 # M2026G: Evidence for Strictly Higher Residual Entropy in Hexagonal than Cubic Ice and Certified Deterministic Bounds
 
+[![SWH](https://archive.softwareheritage.org/badge/swh:1:rel:7ab4badd3100fe4499404db8f1192c53b56f0718/)](https://archive.softwareheritage.org/swh:1:rel:7ab4badd3100fe4499404db8f1192c53b56f0718;origin=https://github.com/vitroid/M2026G;visit=swh:1:snp:c108c07487c5f921d86c566f2109e86262d250de)
+
 Reproducibility archive, C++20 solvers, explicit numerical certificates, zero-float interval-arithmetic verifiers, Lean 4 formalization of abstract lemmas, and LaTeX manuscript sources accompanying:
 
 > **Masakazu Matsumoto**, *"Evidence for Strictly Higher Residual Entropy in Hexagonal than Cubic Ice and Certified Deterministic Bounds"*, ChemRxiv (2026).  
@@ -39,8 +41,16 @@ This repository is packaged as an **Agent-Native Research Artifact** (dual-licen
 - **`claims.yaml`**: Machine-readable scientific assumptions (`A1`–`A5`), model provenance (`M1`–`M4`), quantitative claims (`C1`–`C6`), and explicit non-claims (`NC1`–`NC5`).
 - **`tests/test_claims.py`**: Zero-dependency `unittest` suite verifying all claims, interval-arithmetic certification, logs, and bilingual manuscript synchronization (`python3 -m unittest discover -s tests -v`, ~11 s).
 - **`EXPLORATION.md`**: Dead ends, numerical pitfalls, rounding-direction bug fixes, and multi-round adversarial peer-review log.
-- **`CITATION.cff`**: Machine-readable citation metadata (CFF 1.2.0).
+- **`CITATION.cff`**: Machine-readable citation metadata (CFF 1.2.0) with verified Software Heritage SWHIDs.
 - **`.github/ISSUE_TEMPLATE/peer-review.yml`**: Structured open peer-review template for human and AI reviewers.
+
+### Permanent Archive (Software Heritage / ISO/IEC 18670)
+
+Release `v1.0` of this repository is permanently archived on Software Heritage:
+
+- **Release SWHID (`v1.0`)**: [`swh:1:rel:7ab4badd3100fe4499404db8f1192c53b56f0718`](https://archive.softwareheritage.org/swh:1:rel:7ab4badd3100fe4499404db8f1192c53b56f0718;origin=https://github.com/vitroid/M2026G;visit=swh:1:snp:c108c07487c5f921d86c566f2109e86262d250de)
+- **Commit SWHID (`v1.0`)**: `swh:1:rev:faec8dd2a95a51658ed0b414c1aa8d9131e51943`
+- **Snapshot SWHID**: `swh:1:snp:c108c07487c5f921d86c566f2109e86262d250de`
 
 ---
 
