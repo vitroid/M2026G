@@ -429,16 +429,18 @@ static void solve_tube(int Lx, int Ly, int float_ic_iters, int float_ih_iters) {
         cw_hi_Ih = mx;
     }
 
-    double W_Ic_lo = 1.5 * pow(cw_lo_Ic * (1.0 - 1e-11), 1.0 / (2.0 * A));
+    double W_Ic_lo_raw = 1.5 * pow(cw_lo_Ic * (1.0 - 1e-11), 1.0 / (2.0 * A));
+    double W_Ic_lo = floor(W_Ic_lo_raw * 1e10) / 1e10;
     double W_Ic_hi = 1.5 * pow(cw_hi_Ic, 1.0 / (2.0 * A));
-    double W_Ih_lo = 1.5 * pow(cw_lo_Ih * (1.0 - 1e-11), 1.0 / (4.0 * A));
+    double W_Ih_lo_raw = 1.5 * pow(cw_lo_Ih * (1.0 - 1e-11), 1.0 / (4.0 * A));
+    double W_Ih_lo = floor(W_Ih_lo_raw * 1e10) / 1e10;
     double W_Ih_hi = 1.5 * pow(cw_hi_Ih, 1.0 / (4.0 * A));
     double dt = omp_get_wtime() - t0;
-    printf("\n>>> Open Tube %dx%d (A=%d, even-dim=%zu) | EXACT DOUBLE COLLATZ-WIELANDT CERTIFIED [%.2fs]:\n"
-           "    W_Ic >= %.10f  (exact CW bracket: [%.10f, %.10f])\n"
-           "    W_Ih >= %.10f  (exact CW bracket: [%.10f, %.10f])\n\n",
-           Lx, Ly, A, N_even, dt, W_Ic_lo, 1.5 * pow(cw_lo_Ic, 1.0 / (2.0 * A)), W_Ic_hi,
-           W_Ih_lo, 1.5 * pow(cw_lo_Ih, 1.0 / (4.0 * A)), W_Ih_hi);
+    printf("\n>>> Open Tube %dx%d (A=%d, even-dim=%zu) | EXACT DOUBLE COLLATZ-WIELANDT CERTIFIED (floor-rounded) [%.2fs]:\n"
+           "    W_Ic >= %.10f  (unrounded %.12f, exact CW hi: %.10f)\n"
+           "    W_Ih >= %.10f  (unrounded %.12f, exact CW hi: %.10f)\n\n",
+           Lx, Ly, A, N_even, dt, W_Ic_lo, W_Ic_lo_raw, W_Ic_hi,
+           W_Ih_lo, W_Ih_lo_raw, W_Ih_hi);
     fflush(stdout);
 }
 

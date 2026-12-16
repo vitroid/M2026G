@@ -1,7 +1,8 @@
 # Compiled binaries and OS artifacts
 bin/
 .DS_Store
-scripts/__pycache__/
+__pycache__/
+*.pyc
 *.o
 
 # LaTeX intermediate build files

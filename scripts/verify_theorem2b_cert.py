@@ -287,15 +287,16 @@ def main():
         if val > max_val:
             max_val = val
 
-    # Add conservative IEEE-754 safety margin (+1e-11)
+    # Add conservative IEEE-754 safety margin (+1e-11) and round strictly UP to 10 decimal places
     safe_2lnW = max_val + 1e-11
     W_cert = math.exp(0.5 * safe_2lnW)
+    W_cert_up = math.ceil(W_cert * 1e10) / 1e10
     dt = time.time() - t0
     print(f"\n=== INDEPENDENT PYTHON VERIFICATION PASSED [{dt:.2f}s] ===")
     print(f"  C++ claimed 2 ln W : {claimed_2lnW:.15f}")
     print(f"  Python exact max   : {max_val:.15f}  (diff = {abs(max_val - claimed_2lnW):.3e})")
     print(f"  Safe upper bound   : 2 ln W <= {safe_2lnW:.15f}")
-    print(f"  CERTIFIED RIGOROUS : W_Ic <= W_Ih <= {W_cert:.10f}")
+    print(f"  CERTIFIED RIGOROUS : W_Ic <= W_Ih <= {W_cert_up:.10f} (unrounded {W_cert:.13f})")
     assert abs(max_val - claimed_2lnW) < 1e-11, "Mismatch between C++ and Python!"
 
 if __name__ == "__main__":

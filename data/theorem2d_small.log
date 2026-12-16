@@ -1,0 +1,22 @@
+Self-verify 2x2x2 open Ih tube (24 edges): D^T=PDP err=6.94e-18 | Tr(D^TD)=1.130898495149 vs BF=1.130898495149 (diff=4.44e-15)
+
+Open Tube 2x2 (A= 4, dim=      8) | CERTIFIED LOWER BOUNDS (floor-rounded, 1-1e-11 safety):
+  W_Ic >= 1.5018034732  (unrounded 1.501803473270, CW hi: 1.5018034733)
+  W_Ih >= 1.5018135318  (unrounded 1.501813531808, CW hi: 1.5018135318)  [0.00s]
+
+Open Tube 3x3 (A= 9, dim=    256) | CERTIFIED LOWER BOUNDS (floor-rounded, 1-1e-11 safety):
+  W_Ic >= 1.5029971938  (unrounded 1.502997193830, CW hi: 1.5029971938)
+  W_Ih >= 1.5030187781  (unrounded 1.503018778172, CW hi: 1.5030187782)  [0.00s]
+
+Open Tube 3x4 (A=12, dim=   2048) | CERTIFIED LOWER BOUNDS (floor-rounded, 1-1e-11 safety):
+  W_Ic >= 1.5033603955  (unrounded 1.503360395535, CW hi: 1.5033603955)
+  W_Ih >= 1.5033843285  (unrounded 1.503384328545, CW hi: 1.5033843285)  [0.06s]
+
+Open Tube 4x4 (A=16, dim=  32768) | CERTIFIED LOWER BOUNDS (floor-rounded, 1-1e-11 safety):
+  W_Ic >= 1.5037888101  (unrounded 1.503788810150, CW hi: 1.5037888102)
+  W_Ih >= 1.5038155797  (unrounded 1.503815579782, CW hi: 1.5038155798)  [4.42s]
+
+Open Tube 4x5 (A=20, dim= 524288) | CERTIFIED LOWER BOUNDS (floor-rounded, 1-1e-11 safety):
+  W_Ic >= 1.5040525106  (unrounded 1.504052510697, CW hi: 1.5040525107)
+  W_Ih >= 1.5040801990  (unrounded 1.504080199018, CW hi: 1.5040801990)  [113.74s]
+

@@ -1,0 +1,633 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,multirow}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{authblk}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black
+}
+
+% --- Theorem Environments ---
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{corollary}{Corollary}
+\newtheorem{proposition}{Proposition}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+
+% --- Centralized Macros for Certified Deterministic Bounds ---
+% Upper bound strictly rounded UP from zero-float 100-bit interval arithmetic (unrounded: 1.522569346000588)
+% Lower bounds strictly rounded DOWN (floor) with (1 - 1e-11) forward-error safety factor
+\newcommand{\WupBest}{1.5225693461}
+\newcommand{\WupBestShort}{1.522570}
+\newcommand{\WupCertLog}{0.840798534039782670}
+\newcommand{\WloIhBest}{1.5045724212}
+\newcommand{\WloIhBestShort}{1.504572}
+\newcommand{\WloIcBest}{1.5045434938}
+\newcommand{\WloIcBestShort}{1.504543}
+\newcommand{\WloTubeLabel}{5\times 6}
+\newcommand{\WloTubeArea}{30}
+\newcommand{\BracketWidthIh}{0.017997}
+\newcommand{\BracketPct}{51.1\%}
+
+\title{\textbf{Evidence for Strictly Higher Residual Entropy in Hexagonal than Cubic Ice and Certified Deterministic Bounds}}
+
+\author[1]{Masakazu Matsumoto\thanks{Email: \texttt{vitroid@gmail.com}}}
+\affil[1]{Research Institute for Interdisciplinary Science, Okayama University, Okayama 700-8530, Japan}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Whether hexagonal water ice (Ice~I$_{\mathrm{h}}$) has a strictly higher proton residual entropy than cubic water ice (Ice~I$_{\mathrm{c}}$), $S_{\mathrm{I_h}} > S_{\mathrm{I_c}}$, remains an open question. Recent tensor-network calculations (\textit{arXiv:2511.22477}) argued for equality, whereas a subsequent rigorous study (\textit{arXiv:2608.07613}) proved $S_{\mathrm{I_h}} \ge S_{\mathrm{I_c}}$ and the bulk bracket $W \in [1.503360,\, 1.540196]$. Using the honeycomb bilayer transfer operator shared by both polytypes, we address both problems. First, we prove exact finite-cross-section variational lower bounds (Theorem~1) linking $\ln(W_{\mathrm{I_h}}/W_{\mathrm{I_c}})$ to spatial-inversion asymmetry across a cubic-ice twin boundary. Strict zero-flux ($Q=0$) Monte Carlo evaluation of a pre-fixed four-spin observable up to $N = 18{,}432$ molecules reveals a non-decaying asymmetry plateau ($+29.6\sigma$ over $A = 100\text{--}576$) and a direct non-perturbative lower bound $W_{\mathrm{I_h}}(A) - W_{\mathrm{I_c}}(A) \ge (1.89 \pm 0.14)\times 10^{-6}$ ($+13.4\sigma$), corroborated by exact 28th-order Nagle series ($\Delta W_{\mathrm{series}} \approx (2.8\text{--}4.1)\times 10^{-6}$). Second, we prove deterministic, zero-Monte-Carlo bounds in the thermodynamic limit: a 3D-to-2D Schur-potential convex dual certified via zero-float 100-bit interval arithmetic gives $W_{\mathrm{I_c}} \le W_{\mathrm{I_h}} \le \WupBest$ (Theorem~2), and open-tube Nagle-dual Collatz--Wielandt bounds up to $\WloTubeLabel$ give $W_{\mathrm{I_h}} \ge \WloIhBest$ and $W_{\mathrm{I_c}} \ge \WloIcBest$ (Theorem~3), cutting the certified interval width by \BracketPct{} to $\BracketWidthIh$.
+\end{abstract}
+
+\noindent\textbf{Keywords:} water ice; residual entropy; hexagonal and cubic ice; transfer operator; variational bounds; computer-assisted proof.
+
+% ============================================================================
+\section{Introduction}
+% ============================================================================
+
+The zero-point proton disorder of tetrahedrally coordinated water ice is a classic problem in statistical mechanics and physical chemistry. In the 1930s, Giauque and Ashley~\cite{GiauqueAshley1933} and Giauque and Stout~\cite{GiauqueStout1936} measured the low-temperature heat capacity of ice down to $15\;\mathrm{K}$ and discovered a finite residual entropy of $0.82 \pm 0.05\;\mathrm{cal/(mol\cdot K)}$. Guided by the Bernal--Fowler ice rules~\cite{BernalFowler1933} (2-in/2-out hydrogen-bond orientations on a 4-regular lattice of $N$ vertices), Pauling~\cite{Pauling1935} explained this measurement with his mean-field degeneracy factor $W \equiv \lim_{N\to\infty} Z_N^{1/N} \approx 3/2$ ($S/k_B = \ln W$, or $0.806\;\mathrm{cal/(mol\cdot K)}$). While Lieb~\cite{Lieb1967} solved two-dimensional square ice exactly via the Bethe ansatz, yielding $W_{\mathrm{2D}} = (4/3)^{3/2} = 1.5396007178\dots$, no closed-form solution is known for three-dimensional Ice~I polytypes---hexagonal ice (Ice~I$_{\mathrm{h}}$, lonsdaleite oxygen lattice, \texttt{ABAB...} bilayer stacking) and cubic ice (Ice~I$_{\mathrm{c}}$, diamond oxygen lattice, \texttt{ABCABC...} stacking).
+
+Although real water ice exhibits weak orientation-dependent energy splittings~\cite{Singer2005} that drive proton ordering to Ice~XI at $T_c \approx 72\;\mathrm{K}$ under KOH catalysis~\cite{TajimaMatsuoSuga1982}, two physical mechanisms make the strictly degenerate Bernal--Fowler model an accurate baseline for bulk pure ice: long-range electrostatic cancellation under the ice-rule constraints compresses the configurational energy spread to $\sim 0.1\text{--}1\;\mathrm{kJ/mol}$~\cite{MatsumotoYagasakiTanaka2021}, and defect-mediated proton reorientation freezes out kinetically near $100\text{--}110\;\mathrm{K} > T_c$, trapping the crystal in a nearly uniform ensemble over valid 2-in/2-out states.
+
+Over the past nine decades, analytic and numerical methods have steadily refined the 3D ice-entropy problem. On the analytic and combinatorial side, Onsager and Dupuis~\cite{OnsagerDupuis1960,OnsagerDupuis1962} proved that Pauling's $3/2$ is a strict lower bound and initiated the transfer-operator analysis of bilayer stacking, DiMarzio and Stillinger~\cite{DiMarzioStillinger1964} developed matrix-cluster approximations, and Nagle~\cite{Nagle1966} established an exact strictly positive Eulerian loop-gas duality together with a 14th-order series expansion ($W \approx 1.50685(15)$). On the computational side, multicanonical Monte Carlo (MC) simulations~\cite{BergMugurumaOkamoto2007}, thermodynamic-integration MC across ice polymorphs~\cite{HerreroRamirez2013,HerreroRamirez2014,Kolafa2014}, 3D tensor-network (PEPS) contractions~\cite{Vanderstraeten2018}, and finite-cross-section transfer-matrix studies~\cite{LiCenWangYang2024} converged to $W_{\mathrm{3D}} \approx 1.50747$. Nevertheless, two fundamental questions remained open:
+\begin{enumerate}
+  \item \textbf{Strict Polytype Ordering ($S_{\mathrm{I_h}} > S_{\mathrm{I_c}}$ vs.\ $S_{\mathrm{I_h}} = S_{\mathrm{I_c}}$):} Onsager and Dupuis~\cite{OnsagerDupuis1960,OnsagerDupuis1962} and, rigorously for arbitrary uniform-registry stacking sequences, Chen and Ran~\cite{ChenRan2026} proved that hexagonal stacking maximizes the residual entropy ($W_{\mathrm{I_h}} \ge W_{\text{polytype}} \ge W_{\mathrm{I_c}}$). Because any difference is $O(10^{-6})$, direct subtraction of independently estimated bulk entropies cannot resolve it. Recently, Xu, Lin, and Zhang~\cite{XuLinZhang2025} used split-CTMRG tensor-network contractions to argue that the bilayer transfer operator becomes effectively normal in the thermodynamic limit, claiming $S_{\mathrm{I_h}} = S_{\mathrm{I_c}}$. Meanwhile, Chen and Ran~\cite{ChenRan2026} explicitly noted that strict inequality $S_{\mathrm{I_h}} > S_{\mathrm{I_c}}$ remained open.
+  \item \textbf{Tight Deterministic Bounds:} Prior to the present work, the tightest published zero-MC rigorous bracket for 3D Ice~I was $W \in [1.503360,\, 1.540196]$ (width $0.036836$)~\cite{ChenRan2026}, with the upper bound $+0.0327$ above the bulk value---largely because 3D Ice~I lacks three-axis reflection positivity (Ice~I$_{\mathrm{h}}$ admits bond-bisecting reflection positivity only along the $c$-axis, while Ice~I$_{\mathrm{c}}$ admits none).
+\end{enumerate}
+
+Here we address both problems using two complementary approaches built on the bilayer transfer operator $M_A$ and Nagle's loop-gas representation, keeping a sharp methodological boundary between statistical evidence and deterministic proof:
+\begin{itemize}
+  \item \textbf{Direct variational lower bounds on $S_{\mathrm{I_h}} - S_{\mathrm{I_c}}$ (Theorem~\ref{thm:1}) + strict $Q=0$ MC evaluation:} We prove exact finite-cross-section variational lower bounds on $\ln(W_{\mathrm{I_h}}/W_{\mathrm{I_c}})$ driven by spatial-inversion asymmetry of the dominant eigenstate of $M_A$ in the zero-flux sector. Evaluating a single pre-fixed four-spin observable across a twin boundary in strict $Q=0$ unbiased MC simulations up to $N = 18{,}432$ molecules reveals a non-decaying asymmetry plateau ($+29.6\sigma$ pooled; $+15.7\sigma$ at $L=24$ alone), corroborated by exact 28th-order Nagle series expansions.
+  \item \textbf{Computer-assisted deterministic bounds on $W$ (Theorems~\ref{thm:2} and~\ref{thm:3}):} On the upper side, Schur's inequality with an inversion-symmetric interlayer potential rigorously reduces the 3D spectral-norm bound to a single 2D honeycomb bilayer, where conditional-entropy convex duality yields a finite-patch certificate verified in zero-float, 100-bit integer interval arithmetic (Theorem~\ref{thm:2}). On the lower side, Nagle-dual supermultiplicativity for open-boundary tubes is combined with a memory-compressed, site-factorized transfer-matrix engine and Collatz--Wielandt certification with explicit IEEE-754 forward-error bounds and downward floor rounding (Theorem~\ref{thm:3}). Together, these deterministic theorems cut the certified interval width by \BracketPct{}, yielding $[\WloIhBestShort,\, \WupBestShort]$ for Ice~I$_{\mathrm{h}}$ and $[\WloIcBestShort,\, \WupBestShort]$ for Ice~I$_{\mathrm{c}}$.
+\end{itemize}
+
+% ============================================================================
+\section{Common Bilayer Transfer Operator and Nagle Duality}
+% ============================================================================
+
+Both Ice~I$_{\mathrm{h}}$ and Ice~I$_{\mathrm{c}}$ are formed by stacking identical puckered two-dimensional honeycomb bilayers along the hexagonal $[0001]$ (equivalently cubic $[111]$) axis. Consider a periodic $L_x \times L_y$ triangular Bravais lattice of bilayer unit cells ($A = L_x L_y$, with $A$ even). Each bilayer contains $A$ bottom oxygen vertices $B(r)$ and $A$ top oxygen vertices $T(r)$ ($2A$ molecules per bilayer), connected by $3A$ intralayer honeycomb bonds and interfaced with adjacent bilayers through $A$ vertical bonds carrying Ising arrow spins $\sigma_{\mathrm{bot}}, \sigma_{\mathrm{top}} \in \{\pm 1\}^A$.
+
+Let $M_A$ be the $2^A \times 2^A$ single-bilayer transfer matrix whose entry $(M_A)_{\sigma_{\mathrm{bot}}, \sigma_{\mathrm{top}}}$ counts the number of valid 2-in/2-out intralayer bond orientations connecting bottom vertical spins $\sigma_{\mathrm{bot}}$ to top vertical spins $\sigma_{\mathrm{top}}$. By the divergence-free ice rule, $M_A$ conserves the net vertical flux $Q(\sigma) = \sum_{r=1}^A \sigma_r$ and is block-diagonal across flux sectors: $M_A = \bigoplus_Q M_A^{(Q)}$, with $P$ preserving every flux sector $Q$.
+
+Building on the bilayer transfer-matrix symmetry of Onsager and Dupuis~\cite{OnsagerDupuis1960,OnsagerDupuis1962} and the stacking analysis of Chen and Ran~\cite{ChenRan2026}, we summarize the foundational adjoint relation underlying Theorems~\ref{thm:1} and~\ref{thm:2}:
+
+\begin{lemma}[Spatial-Inversion Adjoint Identity]
+\label{lem:inv}
+Let $P$ be the unitary involution induced by 2D lattice inversion $r = (x,y) \mapsto (-x,-y) \pmod{(L_x,L_y)}$ on vertical-spin configurations ($P = P^\top = P^{-1}$). Then $M_A$ is entrywise non-negative, has strictly positive diagonal entries $(M_A)_{\sigma,\sigma} \ge 2^{\gcd(L_x,L_y)} \ge 2$ for every $\sigma \in \{\pm 1\}^A$, and satisfies
+\begin{equation}
+  M_A^\top = P M_A P
+  \label{eq:MT_PMP}
+\end{equation}
+identically on the full space and on each flux block $M_A^{(Q)}$. Consequently, on any irreducible flux block $M_A^{(Q)}$ (in particular, the zero-flux sector $Q = 0$ of dimension $\binom{A}{A/2}$), $M_A^{(Q)}$ is primitive; denoting its Perron--Frobenius spectral radius by $\rho_A^{(Q)} = \rho(M_A^{(Q)})$ with normalized right eigenvector $M_A^{(Q)} |v_R\rangle = \rho_A^{(Q)} |v_R\rangle$ ($\|v_R\|_2 = 1$, $v_R > 0$), the left eigenvector is $|v_L\rangle = P |v_R\rangle$. Under the standard assumption of $Q = 0$ sector dominance (directly verified on all exact transfer matrices up to $A = 24$, and consistent with the periodic-tube framework of~\cite{ChenRan2026}), the quasi-1D periodic-tube residual entropies satisfy
+\begin{equation}
+  W_{\mathrm{I_c}}(A) = \rho(M_A^{(0)})^{1/(2A)}, \qquad
+  W_{\mathrm{I_h}}(A) = \lambda_{\max}\!\big((M_A^{(0)})^\top M_A^{(0)}\big)^{1/(4A)} = \|M_A^{(0)}\|_2^{1/(2A)}.
+  \label{eq:WIh_WIc}
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+In a single bilayer, each bottom site $B(r)$ connects to top sites $T(r)$ (edge $e_0(r)$), $T(r-e_1)$ (edge $e_1(r)$), and $T(r-e_2)$ (edge $e_2(r)$), while each top site $T(r)$ connects to $B(r)$, $B(r+e_1)$, $B(r+e_2)$. Swapping top and bottom layers reverses the relative displacement vectors ($-e_1,-e_2 \leftrightarrow +e_1,+e_2$), which is identically undone by 2D inversion $P$ while preserving the 2-in/2-out constraint at every vertex. Thus $(M_A)_{\sigma_{\mathrm{top}}, \sigma_{\mathrm{bot}}} = (M_A)_{P\sigma_{\mathrm{bot}}, P\sigma_{\mathrm{top}}}$, giving Eq.~\eqref{eq:MT_PMP}.
+
+For the diagonal positivity bound, fix any $\sigma \in \{\pm 1\}^A$ and set $\sigma_{\mathrm{top}} = \sigma_{\mathrm{bot}} = \sigma$. Orient each intralayer edge $e_0(r)$ parallel to $\sigma_r$ ($B(r)\to T(r)$ if $\sigma_r = +1$, $T(r)\to B(r)$ if $\sigma_r = -1$); this supplies exactly 1-in and 1-out at every $B(r)$ and $T(r)$ vertex. The remaining intralayer edges $\{e_1(r), e_2(r)\}$ form a 2-regular graph decomposing into $\gcd(L_x,L_y)$ disjoint 1D cycles along $e_1 - e_2$; choosing either of the two consistent orientations independently on each cycle supplies the remaining 1-in and 1-out at every vertex, proving $(M_A)_{\sigma,\sigma} \ge 2^{\gcd(L_x,L_y)} \ge 2 > 0$. Positivity of all diagonal entries guarantees aperiodicity, so any irreducible block $M_A^{(Q)}$ is automatically primitive. Note that irreducibility and global spectral dominance of the $Q = 0$ block are not proved here for general $A$ (both are directly verified on our exact transfer matrices for $A \le 24$ and treated as standard assumptions for large $A$ in Theorem~\ref{thm:1}; Theorem~\ref{thm:2} operates directly on the full matrix $M_A$ and does \emph{not} require $Q=0$ dominance or irreducibility). Finally, periodic cubic stacking repeats $M_A$, giving $\mathrm{Tr}(M_A^{L_z}) \sim \rho(M_A)^{L_z}$, while periodic hexagonal stacking alternates $M_A$ with $P M_A P = M_A^\top$, giving $\mathrm{Tr}((M_A^\top M_A)^{L_z/2}) \sim \|M_A\|_2^{L_z}$.
+\end{proof}
+
+Independently, on any 4-regular graph $G=(V,E)$ with $|V|=N$, expanding the 2-in/2-out vertex indicator in edge spins $s_e \in \{\pm 1\}$ gives Nagle's exact strictly positive Eulerian loop-gas duality~\cite{Nagle1966}:
+\begin{equation}
+  Z_{\mathrm{Ice}}(G) = \left(\frac{3}{2}\right)^N \sum_{\substack{H \subseteq E \\ \forall v,\,\deg_H(v) \in \{0,2,4\}}} \prod_{v \in V} w\big(\deg_H(v)\big),
+  \qquad w(0) = 1,\; w(2) = \frac{1}{3},\; w(4) = 1.
+  \label{eq:nagle_dual}
+\end{equation}
+Introducing a fugacity $t \in [0,1]$ per edge defines the positive interpolating partition function $Z_G(t) = \sum_{H\text{ Eulerian}} (1/3)^{v_2(H)} t^{|E(H)|}$, which interpolates smoothly from the Pauling value $Z_G(0)=1$ to exact ice $Z_{\mathrm{Ice}}(G) = (3/2)^N Z_G(1)$, with a 3D Debye--H\"uckel Coulomb-phase singularity $\Delta f_{\mathrm{sing}}(t) \sim (1-t^2)^{3/2}$ as $t \to 1^-$.
+
+% ============================================================================
+\section{Theorem 1: Variational Lower Bounds on \texorpdfstring{$S_{\mathrm{I_h}} - S_{\mathrm{I_c}}$}{S\_Ih - S\_Ic} from Inversion Asymmetry}
+% ============================================================================
+
+Henceforth in this section we write $M_A \equiv M_A^{(0)}$ and $\rho_A \equiv \rho_A^{(0)}$ for the zero-flux block ($Q = 0$). From Eq.~\eqref{eq:WIh_WIc}, $\ln(W_{\mathrm{I_h}}(A)/W_{\mathrm{I_c}}(A)) = \frac{1}{4A}\ln(\|M_A\|_2^2 / \rho_A^2) \ge 0$, with equality if and only if $M_A^\top |v_R\rangle = \rho_A |v_R\rangle$, i.e., if and only if $|v_R\rangle$ is $P$-symmetric ($P|v_R\rangle = |v_R\rangle$). To turn this qualitative condition into a quantitative, directly measurable lower bound, define two normalized probability distributions on zero-flux configurations $\sigma \in \{\pm 1\}^A_{Q=0}$:
+\begin{equation}
+  \mu_{\mathrm{diag}}(\sigma) \equiv v_R(\sigma)^2, \qquad
+  \mu_{\mathrm{trans}}(\sigma) \equiv \frac{v_R(\sigma)\,(M_A^\top v_R)(\sigma)}{\rho_A}.
+  \label{eq:mu_def}
+\end{equation}
+Normalization of $\mu_{\mathrm{trans}}$ is exact: $\sum_\sigma \mu_{\mathrm{trans}}(\sigma) = \rho_A^{-1}\langle v_R | M_A^\top | v_R \rangle = \rho_A^{-1}\langle M_A v_R | v_R \rangle = 1$.
+
+\begin{theorem}[Variational Lower Bounds from Spatial-Inversion Asymmetry]
+\label{thm:1}
+Fix any finite periodic cross-section $A = L_x L_y$ (with $A$ even, $L_x, L_y \ge 2$) on which $M_A^{(0)}$ is irreducible and dominant, and let $O(\sigma) = \sum_{r=1}^A o_r(\sigma)$ be any extensive, translation-invariant observable that depends only on the vertical-bond spins $\sigma$. Here an infinite ``twin-boundary'' Ice~I$_{\mathrm{c}}$ crystal in the $Q = 0$ sector is a stack \texttt{...AAA|BBB...} in which cubic stacking reverses orientation across a single mirror plane (cut $m$), flanked by the two adjacent interlayer cuts $l$ and $r$.
+\begin{enumerate}
+  \item[\textbf{(1A)}] \textbf{R\'enyi-2 and Donsker--Varadhan Bound:} For any $\lambda \in \mathbb{R}$,
+  \begin{equation}
+    \ln W_{\mathrm{I_h}}(A) - \ln W_{\mathrm{I_c}}(A)
+    \;\ge\; \frac{1}{4A} D_2(\mu_{\mathrm{trans}} \,\|\, \mu_{\mathrm{diag}})
+    \;\ge\; \frac{1}{4A} D_{\mathrm{KL}}(\mu_{\mathrm{trans}} \,\|\, \mu_{\mathrm{diag}})
+    \;\ge\; B_{\mathrm{DV}}(\lambda),
+    \label{eq:thm1a}
+  \end{equation}
+  where $B_{\mathrm{DV}}(\lambda) \equiv \frac{1}{4}\!\left(\lambda \langle o_r \rangle_{\mu_{\mathrm{trans}}} - \frac{1}{A}\ln \mathbb{E}_{\mu_{\mathrm{diag}}}[e^{\lambda O}]\right)$.
+  \item[\textbf{(1B)}] \textbf{Two-Cut Rayleigh--Ritz Bound:} Across the three cuts $(\sigma_l, \sigma_m, \sigma_r)$ surrounding the $Q=0$ twin boundary \texttt{...AAA|[cut $l$]|A|[mirror cut $m$]|B|[cut $r$]|BBB...}, the exact joint probability distribution in the $L_z \to \infty$ limit is
+  \begin{equation}
+    P_{\mathrm{Twin}}(\sigma_l,\sigma_m,\sigma_r)
+    = \frac{v_R(\sigma_l)\, M_A(\sigma_m,\sigma_l)\, M_A^\top(\sigma_r,\sigma_m)\, v_R(\sigma_r)}{\rho_A^2}.
+    \label{eq:ptwin}
+  \end{equation}
+  Its marginal distribution is identically $\mu_{\mathrm{diag}}$ at the mirror cut $m$ and identically $\mu_{\mathrm{trans}}$ at both flanking cuts $l$ and $r$. For every $\eta \in \mathbb{R}$,
+  \begin{equation}
+    \ln W_{\mathrm{I_h}}(A) - \ln W_{\mathrm{I_c}}(A)
+    \;\ge\; B_{\mathrm{RR}}(\eta)
+    \;\equiv\; \frac{1}{4A}\!\left(\ln \mathbb{E}_{\mathrm{Twin}}\!\left[e^{\eta (O(\sigma_l) + O(\sigma_r))}\right] - \ln \mathbb{E}_{\mu_{\mathrm{diag}}}\!\left[e^{2\eta O(\sigma_m)}\right]\right).
+    \label{eq:thm1b}
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For (1A), since $\|M_A\|_2 = \|M_A^\top\|_2$ and $\|v_R\|_2 = 1$,
+\[
+  \|M_A\|_2^2 \ge \|M_A^\top v_R\|_2^2
+  = \sum_\sigma \big((M_A^\top v_R)(\sigma)\big)^2
+  = \rho_A^2 \sum_\sigma \frac{\mu_{\mathrm{trans}}(\sigma)^2}{\mu_{\mathrm{diag}}(\sigma)}
+  = \rho_A^2 \exp\!\big(D_2(\mu_{\mathrm{trans}} \| \mu_{\mathrm{diag}})\big).
+\]
+Taking $\frac{1}{4A}\ln(\cdot/\rho_A^2)$, applying R\'enyi monotonicity $D_2 \ge D_{\mathrm{KL}}$, and invoking the Donsker--Varadhan variational representation $D_{\mathrm{KL}}(\nu\|\mu) = \sup_f (\mathbb{E}_\nu[f] - \ln \mathbb{E}_\mu[e^f])$ with $f = \lambda O$ yields Eq.~\eqref{eq:thm1a}.
+
+For (1B), evaluate the Rayleigh quotient of the positive semidefinite operator $M_A^\top M_A$ on the positive trial vector $|\psi(\eta)\rangle \equiv e^{\eta O} |v_R\rangle$:
+\[
+  \|M_A\|_2^2
+  \ge \frac{\langle \psi(\eta) | M_A^\top M_A | \psi(\eta) \rangle}{\langle \psi(\eta) | \psi(\eta) \rangle}
+  = \frac{\sum_{\sigma_l,\sigma_m,\sigma_r} e^{\eta O(\sigma_l)} v_R(\sigma_l) M_A(\sigma_m,\sigma_l) M_A^\top(\sigma_r,\sigma_m) v_R(\sigma_r) e^{\eta O(\sigma_r)}}{\sum_{\sigma_m} v_R(\sigma_m)^2 e^{2\eta O(\sigma_m)}}.
+\]
+Dividing numerator by $\rho_A^2$ and using Eq.~\eqref{eq:ptwin} yields $\|M_A\|_2^2 / \rho_A^2 \ge \mathbb{E}_{\mathrm{Twin}}[e^{\eta(O(\sigma_l)+O(\sigma_r))}] / \mathbb{E}_{\mu_{\mathrm{diag}}}[e^{2\eta O(\sigma_m)}]$, whose $\frac{1}{4A}\ln$ is Eq.~\eqref{eq:thm1b}. Note that a periodic $Q=0$ twin-boundary stack of $L_z$ bilayers ($L_z/2$ of type $A$ followed by $L_z/2$ of type $B$) has partition function $\mathrm{Tr}((M_A^{(0)})^{L_z/2} ((M_A^{(0)})^\top)^{L_z/2})$, so as $L_z \to \infty$ the mirror cut $\sigma_m$ has exact marginal $v_R(\sigma_m)^2 = \mu_{\mathrm{diag}}$ and $(\sigma_l, \sigma_m, \sigma_r)$ has exact joint law~\eqref{eq:ptwin}.
+\end{proof}
+
+\begin{remark}
+Expanding in small $\lambda, \eta$ with $\delta \equiv \langle o_r \rangle_{\mu_{\mathrm{diag}}} - \langle o_r \rangle_{\mu_{\mathrm{trans}}}$ and susceptibility $\chi \equiv \frac{1}{A}\mathrm{Var}_{\mu_{\mathrm{diag}}}(O)$, Theorem~1A gives $\sup_\lambda B_{\mathrm{DV}} \approx \delta^2/(8\chi)$ (capturing up to $50\%$ of the exact gap), whereas Theorem~1B gives $\sup_\eta B_{\mathrm{RR}} \approx \delta^2/(4\chi)$ (capturing up to $100\%$). For any strictly $P$-odd observable ($O(P\sigma) = -O(\sigma)$), bulk Ice~I$_{\mathrm{c}}$ has exact expectation $\langle O \rangle_{\mathrm{bulk\,I_c}} = \langle v_L | O | v_R \rangle / \langle v_L | v_R \rangle = 0$ identically, providing a built-in zero control.
+\end{remark}
+
+\subsection{Optimal Four-Spin Local Witness and Exact Transfer-Matrix Benchmarks}
+
+By exhaustively enumerating all $D_3$-symmetrized, arrow-reversal-even, strictly $P$-odd 4-spin ($r^2 \le 3$) and compact 6-spin motifs on the exact zero-flux transfer matrices $M_A^{(0)}$ ($4\times 4$, $\dim = 12{,}870$; $4\times 5$, $\dim = 184{,}756$), we found that a single compact 4-spin ``hockey-stick'' motif
+\begin{equation}
+  o_{\mathrm{hk}}(r) = \frac{1}{6} \sum_{g \in D_3} \left( \prod_{u \in g(S_{\mathrm{hk}})} \sigma_{r+u} - \prod_{u \in g(-S_{\mathrm{hk}})} \sigma_{r+u} \right),
+  \qquad S_{\mathrm{hk}} = \{(0,0),(0,1),(0,2),(1,0)\}
+  \label{eq:ohockey}
+\end{equation}
+captures $41.2\%$ of the exact $\ln(W_{\mathrm{I_h}}/W_{\mathrm{I_c}})$ gap in Theorem~1A (and hence $\approx 82.4\%$ in Theorem~1B) on $4\times 5$, while the full 14-motif 4-spin basis captures $99.1\%$ on $4\times 4$ and $95.5\%$ on $4\times 5$. Exact periodic bilayer transfer-matrix gaps grow monotonically with cross-section:
+$W_{\mathrm{I_h}} - W_{\mathrm{I_c}} = +4.145\times 10^{-7}$ ($3\times 4$), $+4.949\times 10^{-7}$ ($4\times 4$), $+8.372\times 10^{-7}$ ($4\times 5$), and $+1.235\times 10^{-6}$ ($4\times 6$, $\dim = 2{,}704{,}156$, with $W_{\mathrm{I_h}} = 1.511641866657$, $W_{\mathrm{I_c}} = 1.511640631902$, and non-normality $1-\langle v_L|v_R\rangle = 3.905\times 10^{-5}$).
+
+\subsection{Strict \texorpdfstring{$Q=0$}{Q=0} Fixed-Parameter Monte Carlo Evaluation and Systematic Audit (\texorpdfstring{$N = 1{,}152 \dots 18{,}432$}{N = 1152 .. 18432})}
+
+While Theorem~\ref{thm:1} is exact for every finite cross-section $A$ in the $Q = 0$ sector, evaluating its right-hand side at large $L$ requires Monte Carlo sampling. Importantly, in an unrestricted periodic box of fixed height $L_z$, Coulomb-phase vertical-flux fluctuations grow as $\langle Q^2 \rangle \propto L^2 / L_z$, mixing nonzero-flux sectors ($Q \neq 0$) into the sample and introducing slow $z$-winding relaxation modes at large $L_z$. To match Theorem~\ref{thm:1}'s $Q = 0$ ensemble identically without post-selection efficiency loss, we initialize every replica in a constructive exact $Q = 0$ 2-in/2-out state (using the diagonal construction from Lemma~\ref{lem:inv} with alternating vertical spins $\sigma_{x,y} = (-1)^x$) and sample with Barkema--Newman directed loops~\cite{BarkemaNewman1998} while rejecting only loops that change the net vertical flux ($\Delta Q \neq 0$). Because the constraint $\Delta Q = 0$ is symmetric under loop reversal, detailed balance is preserved exactly within $Q = 0$, with acceptance rate $99.8\text{--}100.0\%$ at $L_z \ge 16$ (and $96.6\%$ at $L_z = 8$).
+
+To eliminate post-selection bias in the variational parameters, both $o_{\mathrm{hk}}$ and the tilts were fixed prior to the $Q = 0$ production run (\texttt{src/theorem1\_sys\_check.cpp}, \texttt{data/theorem1\_sys\_check.log}; Table~\ref{tab:thm1} and Fig.~\ref{fig:thm1}): $\eta_1 = -0.0015$ ($\lambda_1 = -0.0030$) from the exact $4\times 5$ transfer-matrix ratio $-\delta_{4\times 5}/\chi_{4\times 5} \approx -5.94\times 10^{-4}/0.193$, and $\eta^* = -0.0048$ ($\lambda_2 = -0.0096$) fixed from an earlier preliminary unrestricted run (\texttt{src/theorem1\_witness\_prod.cpp}). For every $L \in \{6, 8, 10, 12, 16, 20, 24\}$ ($L_z = 16$, $N = 2 L^2 L_z$), we ran $40$ completely independent replicas (distinct random seeds, $10{,}000$ warmup loops, $10{,}000\text{--}24{,}000$ measurement blocks separated by $\max(20, \lfloor L^2/3 \rfloor)$ loops). Standard errors are computed solely across the $40$ independent replicas, so intra-replica autocorrelation (measured directly as $\tau_{\mathrm{int}} = 1.7\text{--}3.6$ blocks) does not bias the error bars.
+
+\begin{table}[t]
+\centering
+\caption{Strict $Q=0$ fixed-parameter out-of-sample Monte Carlo evaluation of Theorem~\ref{thm:1} on periodic twin-boundary Ice~I$_{\mathrm{c}}$ tubes ($L_z=16$, 40 independent replicas per size, \texttt{data/theorem1\_sys\_check.log}). Both $B_{\mathrm{RR}}(\eta_1 = -0.0015)$ and $B_{\mathrm{RR}}(\eta^* = -0.0048)$ are evaluated directly via non-perturbative pooled leave-one-out jackknife estimators for finite cross-sections $A = L^2$, converted to $\Delta W(A) = W_{\mathrm{I_h}}(A) - W_{\mathrm{I_c}}(A) \ge W_{\min} B_{\mathrm{RR}}$ using the Theorem~\ref{thm:3} certified lower bound $W_{\min} = \WloIcBest$ (rescaling the log's $W_0 = 1.50747$ output by $0.99806$). Bulk Ice~I$_{\mathrm{c}}$ provides an exact zero control ($\langle o_{\mathrm{hk}}\rangle_{\mathrm{bulk\,I_c}} \equiv 0$).}
+\label{tab:thm1}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}rrcccccc@{}}
+\toprule
+$L\times L$ & $N$ & $\delta_{\mathrm{hk}}$ ($\times 10^{-3}$) & SNR & $\chi_{\mathrm{hk}}$ & Bulk I$_{\mathrm{c}}$ ($\times 10^{-4}$) & $B_{\mathrm{RR}}(\eta_1)$ ($\times 10^{-6}$) & $B_{\mathrm{RR}}(\eta^*)$ ($\times 10^{-6}$) \\
+\midrule
+$6\times 6$   & 1,152  & $+0.827 \pm 0.129$ & $+6.4\sigma$  & $0.2478$ & $+2.01 \pm 1.17$ & $+0.72 \pm 0.15$ & $+0.83 \pm 0.47$ \\
+$8\times 8$   & 2,048  & $+1.165 \pm 0.146$ & $+8.0\sigma$  & $0.2589$ & $-0.99 \pm 1.24$ & $+1.09 \pm 0.16$ & $+1.96 \pm 0.53$ \\
+$10\times 10$ & 3,200  & $+0.985 \pm 0.138$ & $+7.1\sigma$  & $0.2612$ & $+0.55 \pm 0.99$ & $+0.89 \pm 0.15$ & $+1.29 \pm 0.50$ \\
+$12\times 12$ & 4,608  & $+1.126 \pm 0.102$ & $+11.1\sigma$ & $0.2623$ & $-1.31 \pm 0.87$ & $+1.05 \pm 0.11$ & $+1.79 \pm 0.37$ \\
+$16\times 16$ & 8,192  & $+1.201 \pm 0.083$ & $+14.5\sigma$ & $0.2635$ & $-0.81 \pm 0.64$ & $+1.13 \pm 0.09$ & $+2.04 \pm 0.30$ \\
+$20\times 20$ & 12,800 & $+1.234 \pm 0.078$ & $+15.8\sigma$ & $0.2638$ & $+0.12 \pm 0.63$ & $+1.17 \pm 0.09$ & $+2.17 \pm 0.28$ \\
+\textbf{$24\times 24$} & \textbf{18,432} & $\mathbf{+1.120 \pm 0.072}$ & $\mathbf{+15.7\sigma}$ & $\mathbf{0.2645}$ & $+0.99 \pm 0.62$ & $\mathbf{+1.04 \pm 0.08}$ & $\mathbf{+1.75 \pm 0.26}$ \\
+\midrule
+\multicolumn{2}{l}{\textbf{Pooled $L\ge 10$}} & $\mathbf{+1.156 \pm 0.039}$ & $\mathbf{+29.6\sigma}$ & $\mathbf{0.2626}$ & $-0.03 \pm 0.32$ & $\mathbf{+1.08 \pm 0.04}$ & $\mathbf{+1.89 \pm 0.14}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.78\textwidth, height=6.4cm,
+  xlabel={Cross-section linear size $L$ ($N = 32 L^2$ molecules, strict $Q=0$ sector)},
+  ylabel={Inversion asymmetry $\delta_{\mathrm{hk}}$ ($\times 10^{-3}$)},
+  xmin=4, xmax=26, ymin=-0.35, ymax=2.05,
+  xtick={6,8,10,12,16,20,24},
+  grid=major, grid style={dashed,gray!30},
+  legend pos=north west, legend style={font=\footnotesize,fill=white,fill opacity=0.95}
+]
+% Plateau band
+\addplot[draw=none,fill=blue!18,area legend] coordinates {(10,1.117) (24,1.117) (24,1.195) (10,1.195)} \closedcycle;
+\addlegendentry{Constant fit $L\ge 10$: $+1.156 \pm 0.039$ ($\chi^2/\mathrm{dof}=3.18/4$)}
+\addplot[blue!70!black, thick, dashed, forget plot, domain=10:24] {1.156};
+\addplot[black!50, dotted, forget plot, domain=4:26] {0};
+
+% Twin-boundary signal (strict Q=0)
+\addplot+[only marks, mark=*, mark size=2.3pt, color=blue!75!black,
+  error bars/.cd, y dir=both, y explicit]
+coordinates {
+  (6,  0.827) +- (0, 0.129)
+  (8,  1.165) +- (0, 0.146)
+  (10, 0.985) +- (0, 0.138)
+  (12, 1.126) +- (0, 0.102)
+  (16, 1.201) +- (0, 0.083)
+  (20, 1.234) +- (0, 0.078)
+  (24, 1.120) +- (0, 0.072)
+};
+\addlegendentry{Twin-boundary $\delta_{\mathrm{hk}}$ (strict $Q=0$)}
+
+% Bulk Ic zero control with error bars
+\addplot+[only marks, mark=square*, mark size=2.0pt, color=red!70!black,
+  error bars/.cd, y dir=both, y explicit]
+coordinates {
+  (6,   0.201) +- (0, 0.117)
+  (8,  -0.099) +- (0, 0.124)
+  (10,  0.055) +- (0, 0.099)
+  (12, -0.131) +- (0, 0.087)
+  (16, -0.081) +- (0, 0.064)
+  (20,  0.012) +- (0, 0.063)
+  (24,  0.099) +- (0, 0.062)
+};
+\addlegendentry{Bulk Ice~I$_{\mathrm{c}}$ exact zero control ($\pm 1\sigma$)}
+\end{axis}
+\end{tikzpicture}
+\caption{Cross-section dependence of the four-spin spatial-inversion asymmetry $\delta_{\mathrm{hk}}$ across an Ice~I$_{\mathrm{c}}$ twin boundary in the strict $Q = 0$ sector from $L=6$ ($N=1{,}152$) to $L=24$ ($N=18{,}432$) (Table~\ref{tab:thm1}), alongside the bulk Ice~I$_{\mathrm{c}}$ zero control with $1\sigma$ error bars.}
+\label{fig:thm1}
+\end{figure}
+
+Four systematic audits (all verbatim in \texttt{data/theorem1\_sys\_check.log}) directly verify the reliability of Table~\ref{tab:thm1}:
+\begin{enumerate}
+  \item \textbf{$Q = 0$ Ergodicity Cross-Check:} Comparing strict $Q=0$ loop MC against unrestricted full-$Q$ MC post-selected on $Q = 0$ at $L = 6, 8, 10$ ($L_z = 16$) shows full statistical agreement in both $\delta_{\mathrm{hk}}$ (differences $-1.04\sigma$, $+0.38\sigma$, $-0.52\sigma$) and $\chi_{\mathrm{hk}}$ ($+0.51\sigma$, $-1.06\sigma$, $+0.26\sigma$), confirming ergodicity within $Q = 0$. Restricting directly to $Q = 0$ matches Theorem~\ref{thm:1} identically and avoids potential finite-$L_z$ mixing from $Q \neq 0$ sectors as well as slow $z$-winding equilibration at large $L_z$.
+  \item \textbf{Finite-$L_z$ Convergence (Including $L_z = 32$):} On the exact $3\times 4$ $Q=0$ transfer matrix ($\dim = 924$), computing $\mathrm{Tr}((M_A^{(0)})^{L_z/2} ((M_A^{(0)})^\top)^{L_z/2})$ shows exponential convergence of $\delta_{\mathrm{hk}}(L_z)$ to $L_z = \infty$: relative deviations are $+4.03\times 10^{-4}$ ($L_z=8$), $+1.48\times 10^{-6}$ ($L_z=12$), $+5.23\times 10^{-9}$ ($L_z=16$), $+2.5\times 10^{-14}$ ($L_z=24$), and $-4.4\times 10^{-14}$ ($L_z=32$). In strict $Q=0$ MC at $L = 10$ across all five heights $L_z \in \{8, 12, 16, 24, 32\}$, $\delta_{\mathrm{hk}} = (+1.134 \pm 0.137,\; +1.065 \pm 0.120,\; +1.159 \pm 0.150,\; +1.343 \pm 0.173,\; +1.015 \pm 0.155)\times 10^{-3}$ and $\chi_{\mathrm{hk}} = 0.2614 \pm 0.0005,\; 0.2608 \pm 0.0007,\; 0.2613 \pm 0.0006,\; 0.2598 \pm 0.0007,\; 0.2605 \pm 0.0007$, confirming complete equilibration and convergence across all $L_z$ up to $L_z = 32$.
+  \item \textbf{Nonlinear Estimator (Jensen) Bias:} Table~\ref{tab:thm1} reports bias-corrected pooled leave-one-out jackknife estimates over all $40$ replicas; across all sizes, the discrepancy between per-replica averages and jackknife estimates is at most $1.3\times 10^{-10}$ at $\eta_1$ and $1.4\times 10^{-9}$ at $\eta^*$ ($<0.08\%$ of the signal).
+  \item \textbf{Finite-Size Plateau and $1/L$ Extrapolation:} Across the five independent runs $L = 10, 12, 16, 20, 24$, inverse-variance weighting yields a flat plateau $\bar{\delta}_{\mathrm{hk}} = +(1.156 \pm 0.039)\times 10^{-3}$ ($+29.6\sigma$, goodness-of-fit $\chi^2/\mathrm{dof} = 3.18/4$, $p = 0.53$), with susceptibility $\chi_{\mathrm{hk}} = 0.2626 \pm 0.0003$ and pooled bulk zero control $(-0.03 \pm 0.32)\times 10^{-4}$. A linear $1/L$ fit $\delta_{\mathrm{hk}}(L) = c_0 + c_1/L$ over $L \ge 10$ gives $c_0 = +(1.267 \pm 0.132)\times 10^{-3}$ ($+9.6\sigma$) with slope $c_1 = (-1.87 \pm 2.13)\times 10^{-3}$ ($-0.87\sigma$ from zero, i.e., no decay with $L$).
+\end{enumerate}
+
+At the pre-fixed tilt $\eta^* = -0.0048$, direct non-perturbative evaluation of Theorem~1B yields a strict $Q=0$ Monte Carlo lower bound $W_{\mathrm{I_h}}(A) - W_{\mathrm{I_c}}(A) \ge +(1.75 \pm 0.26)\times 10^{-6}$ ($+6.7\sigma$) on the $24\times 24$ ($A=576$) tube alone, and a pooled plateau bound $+(1.89 \pm 0.14)\times 10^{-6}$ ($+13.4\sigma$, $\chi^2/\mathrm{dof} = 3.11/4$; $\ln(W_{\mathrm{I_h}}(A)/W_{\mathrm{I_c}}(A)) \ge (1.256 \pm 0.094)\times 10^{-6}$) across periodic tubes of cross-section $A = 100\text{--}576$---closely matching the perturbative estimate $W_{\min} \bar{\delta}_{\mathrm{hk}}^2 / (4\chi_{\mathrm{hk}}) \approx +1.92\times 10^{-6}$. Because 3D ice resides in a gapless $U(1)$ Coulomb phase with algebraic dipolar correlations ($\sim 1/r^3$)~\cite{Henley2010}, finite-bond-dimension split-CTMRG~\cite{XuLinZhang2025} introduces a finite correlation length $\xi(D)$ that can mask an $O(10^{-6})$ non-normality. If the single witness $o_{\mathrm{hk}}$ captures a fraction of the full gap comparable to its $4\times 5$ value ($\approx 82\%$), the true separation would lie near $\approx 2.3\times 10^{-6}$ (more conservatively, $\sim (2\text{--}3)\times 10^{-6}$), though this capture ratio is a finite-size heuristic rather than a bound. Likewise, while Theorem~\ref{thm:1} is mathematically exact for each finite periodic cross-section $A$, extending the finite-tube bound $W_{\mathrm{I_h}}(A) - W_{\mathrm{I_c}}(A) \ge (1.89 \pm 0.14)\times 10^{-6}$ ($A = 100\text{--}576$) to the $A \to \infty$ bulk limit rests on the empirical non-decaying plateau up to $L=24$ (or weak monotonicity of the gap with $A$) rather than an analytic proof.
+
+% ============================================================================
+\section{Exact 28th-Order Nagle Dual Series}
+% ============================================================================
+
+To provide an independent combinatorial consistency check of the Ice~I$_{\mathrm{h}}$ vs.\ Ice~I$_{\mathrm{c}}$ splitting, we expanded $\frac{1}{N}\ln Z_G(t) = \sum_{m=3}^{14} a_{2m} t^{2m}$ ($a_{2m} = u_{2m} / 3^{2m}$) to \textbf{28th order} ($t^{28}$) on both exact 3D crystals (verified coordination sequences $[4,12,25,44,67]$ for I$_{\mathrm{h}}$ and $[4,12,24,42,64]$ for I$_{\mathrm{c}}$) via Ursell linked-cluster enumeration of $1.77\times 10^{10}$ connected Eulerian subgraphs (Table~\ref{tab:series}).
+
+\begin{table}[t]
+\centering
+\caption{Exact rational Nagle dual series coefficients $u_{2m} = 3^{2m} a_{2m}$ for Ice~I$_{\mathrm{h}}$ and Ice~I$_{\mathrm{c}}$ through 28th order ($t^{28}$). Both lattices are identically equal through $t^{14}$ ($u_6,\dots,u_{14} = 2, 3, 24, 165, 870$) and first diverge at $t^{16}$.}
+\label{tab:series}
+\small
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+Order & Ice~I$_{\mathrm{h}}$ ($u_{2m}$) & Ice~I$_{\mathrm{c}}$ ($u_{2m}$) & $\Delta u_{2m}$ & $\Delta a_{2m} = \Delta u_{2m}/3^{2m}$ & Cumul.\ $\Delta W$ \\
+\midrule
+$t^6 \dots t^{14}$ & $2,3,24,165,870$ & $2,3,24,165,870$ & $0$ & $0$ & $0$ \\
+$t^{16}$ & $12495/2$    & $12111/2$    & $+192$        & $+4.460 \times 10^{-6}$ & $+6.724 \times 10^{-6}$ \\
+$t^{18}$ & $121388/3$   & $123404/3$   & $-672$        & $-1.735 \times 10^{-6}$ & $+4.109 \times 10^{-6}$ \\
+$t^{20}$ & $287568$     & $286884$     & $+684$        & $+1.962 \times 10^{-7}$ & $+4.405 \times 10^{-6}$ \\
+$t^{22}$ & $2057046$    & $2053182$    & $+3864$       & $+1.231 \times 10^{-7}$ & $+4.590 \times 10^{-6}$ \\
+$t^{24}$ & $29759223/2$ & $29871135/2$ & $-55956$      & $-1.981 \times 10^{-7}$ & $+4.292 \times 10^{-6}$ \\
+$t^{26}$ & $111041208$  & $111062880$  & $-21672$      & $-8.526 \times 10^{-9}$ & $+4.279 \times 10^{-6}$ \\
+$t^{28}$ & $831607347$  & $833837571$  & $-2230224$    & $-9.749 \times 10^{-8}$ & $+4.132 \times 10^{-6}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Nagle's original 14th-order series~\cite{Nagle1966} stopped immediately before the exact first splitting at $t^{16}$ ($\Delta u_{16} = +192$, $\Delta W = +6.724\times 10^{-6}$). Because $t=1$ lies on the Coulomb-phase singularity $(1-t^2)^{3/2}$ where $a_{2m} \sim C m^{-5/2}$, the truncated partial sum $\Delta W(t^{28}) = +4.132\times 10^{-6}$ is not yet converged. By $m=14$, the scaled coefficients $m^{5/2} a_{2m}$ approach $C_{\mathrm{I_h}} = 0.026659$ and $C_{\mathrm{I_c}} = 0.026730$, while the scaled difference $\Delta C_m = m^{5/2}\Delta a_{2m}$ still oscillates in sign across $m = 8\dots 14$ ($+8.07\times 10^{-4},\; -4.21\times 10^{-4},\; +6.20\times 10^{-5},\; +4.94\times 10^{-5},\; -9.88\times 10^{-5},\; -0.52\times 10^{-5},\; -7.15\times 10^{-5}$), so its asymptotic limit is not yet settled at 28th order. Summing the remaining tail $\sum_{m=15}^\infty m^{-5/2} \approx 0.012065$ under different tail hypotheses gives $+2.83\times 10^{-6}$ (holding $\Delta C_{14}$ fixed, $\Delta W_{\mathrm{tail}} = -1.30\times 10^{-6}$), $+3.07\text{--}3.90\times 10^{-6}$ (averaging $\Delta C_m$ over the last $2$ to $5$ orders), and $+4.13\times 10^{-6}$ (if the leading singularity amplitude is universal so $\Delta C_m \to 0$). Thus the series supports a broad extrapolated range $\Delta W_{\mathrm{series}} \approx (2.8\text{--}4.1)\times 10^{-6}$ (Fig.~\ref{fig:series}), which lies consistently above our direct Theorem~1B lower bound $\ge (1.89 \pm 0.14)\times 10^{-6}$. Because series extrapolation relies on an unproved asymptotic tail ansatz at $t=1$, it serves as supporting corroboration rather than a rigorous proof.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.76\textwidth, height=6.0cm,
+  xlabel={Nagle dual series truncation order $2m$},
+  ylabel={Cumulative $\Delta W = W_{\mathrm{I_h}} - W_{\mathrm{I_c}}$ ($\times 10^{-6}$)},
+  xmin=13, xmax=32.5, ymin=-0.5, ymax=10.5,
+  xtick={14,16,18,20,22,24,26,28,31},
+  xticklabels={14,16,18,20,22,24,26,28,$\infty$},
+  ytick={0,2,4,6,8,10},
+  grid=major, grid style={dashed,gray!30},
+  legend pos=north east, legend style={font=\footnotesize,fill=white,fill opacity=0.95}
+]
+% Theorem 1 direct non-perturbative lower bound band (strict Q=0)
+\addplot[draw=none,fill=green!18,area legend] coordinates {(13,1.75) (32.5,1.75) (32.5,2.03) (13,2.03)} \closedcycle;
+\addlegendentry{Thm~1B direct $Q=0$ MC ($\eta^*$): $\ge (1.89\pm 0.14)\times 10^{-6}$}
+\addplot[green!55!black, thick, dashed, forget plot, domain=13:32.5] {1.89};
+\addplot[black!50, dotted, forget plot, domain=13:32.5] {0};
+
+% Exact Nagle cumulative difference
+\addplot+[thick, mark=*, mark size=2.3pt, color=blue!75!black]
+coordinates {
+  (14, 0.000)
+  (16, 6.724)
+  (18, 4.109)
+  (20, 4.405)
+  (22, 4.590)
+  (24, 4.292)
+  (26, 4.279)
+  (28, 4.132)
+};
+\addlegendentry{Exact Nagle partial sum $\Delta W(t^{2m})$}
+
+% Broad asymptotic tail range [2.8, 4.1] at inf
+\addplot+[only marks, mark=diamond*, mark size=3.0pt, color=orange!85!black,
+  error bars/.cd, y dir=both, y explicit]
+coordinates {
+  (31, 3.45) +- (0, 0.65)
+};
+\addlegendentry{Tail extrapolation range: $(2.8\text{--}4.1)\times 10^{-6}$}
+\end{axis}
+\end{tikzpicture}
+\caption{Exact cumulative difference $\Delta W = W_{\mathrm{I_h}} - W_{\mathrm{I_c}}$ from the 28th-order Nagle dual series (Table~\ref{tab:series}), showing exact equality through $t^{14}$, first splitting at $t^{16}$ ($+6.724\times 10^{-6}$), partial sum $+4.132\times 10^{-6}$ at $t^{28}$, and the broad tail-extrapolation range $(2.8\text{--}4.1)\times 10^{-6}$ compared with the direct strict $Q=0$ Theorem~1B MC lower bound.}
+\label{fig:series}
+\end{figure}
+
+% ============================================================================
+\section{Theorems 2 and 3: Deterministic Computer-Assisted Upper and Lower Bounds}
+% ============================================================================
+
+Whereas the large-$L$ evaluation of Theorem~\ref{thm:1} uses Monte Carlo sampling, we now prove \textbf{deterministic, zero-MC computer-assisted upper and lower bounds} on $W_{\mathrm{I_h}}$ and $W_{\mathrm{I_c}}$ in the 3D thermodynamic limit.
+
+\subsection{Direct 3D Conditional-Entropy Benchmark}
+
+Let $\bar{\mu}$ be a space-group- and arrow-reversal-invariant measure of maximal entropy on an infinite 4-regular ice crystal $\mathcal{L}$, and fix a translation-invariant lexicographic order $\prec$ on vertices such that every vertex $v$ has 2 past and 2 future edges $X_v$. For any finite cluster $\Lambda \subset \mathcal{L}$ with symmetry group $G$, past subset $P \subset E(\Lambda)$ strictly preceding $v_0$, normalized conditional distribution $q(x_{v_0}\mid x_P)$, and zero-mean crystal-translation difference $\Phi_\theta(\omega)$ ($\mathbb{E}_{\bar{\mu}}[\Phi_\theta] = 0$), the chain rule and Gibbs' inequality yield
+\begin{equation}
+  \ln W = h(\bar{\mu}) \le H_{\bar{\mu}}(X_{v_0} \mid X_P)
+  \le \max_{\omega \in \Omega_{\mathrm{valid}}(\Lambda)} \left( -\frac{1}{|G|} \sum_{g\in G} \ln q\big(x_{v_0}(g\omega) \mid x_P(g\omega)\big) + \Phi_\theta(\omega) \right).
+  \label{eq:thm2a}
+\end{equation}
+Benchmarking on 2D Square Ice ($3\times 3$ patch, $|\Omega|=2{,}604$, $204$ orbits) yields $W_{\mathrm{2D}} \le 1.5586051$ ($+0.0190$ above Lieb's $1.5396007$). Directly on 3D Ice~I$_{\mathrm{c}}$, the 10-vertex adamantane cage ($|\Omega|=14{,}850$, $340$ $O_h\times\mathbb{Z}_2$ orbits) already certifies $W_{\mathrm{I_c}} \le 1.53740937$, improving upon $1.540196$~\cite{ChenRan2026}. However, 3D cluster state counts grow rapidly with radius, motivating a dimensional reduction.
+
+\subsection{Theorem 2: Bilayer Schur-Potential and 2D Conditional-Entropy Convex Dual}
+
+\begin{theorem}[3D-to-2D Bilayer Upper Bound via Schur's Inequality]
+\label{thm:2}
+Let $h_{\mathbf{0}}(\sigma)$ be any finite-range local interaction density on the 2D triangular lattice of vertical spins $\sigma \in \{\pm 1\}^A$ that is invariant under 2D inversion ($P$-even), so that the total interlayer potential $H_{\mathrm{eff}}(\sigma) \equiv \sum_{r=1}^A h_r(\sigma)$ satisfies $H_{\mathrm{eff}}(P\sigma) = H_{\mathrm{eff}}(\sigma)$, and whose torus sum is invariant under a symmetry group $G \subseteq D_3 \times \mathbb{Z}_2$ (where $D_3$ permutes the three honeycomb bond directions and $\mathbb{Z}_2$ reverses all arrows). Let $\Lambda$ be a $G$-invariant finite patch of a single 2D honeycomb bilayer (of radius $R$) large enough to contain the support of $h_{\mathbf{0}}$ on both bottom and top spins. Let $\{(\alpha_k, r_k, P_k, q_k)\}$ be any convex combination ($\sum_k \alpha_k = 1$, $\alpha_k \ge 0$) of lexicographic orderings (forward or reverse) with strictly past edge subsets $P_k \subset E(\Lambda)$ and normalized conditional probability distributions $q_k(\omega_{r_k} \mid \omega_{P_k}, \sigma_{\mathrm{bot},\Lambda})$. Finally, let $\Phi_{\mathrm{trans}}(\omega_\Lambda)$ be any finite linear combination of pure-translation differences $\psi(\omega_S) - \psi(\omega_{S+t})$. Then in the 3D thermodynamic limit:
+\begin{equation}
+\begin{aligned}
+  2 \ln W_{\mathrm{I_c}} \le 2 \ln W_{\mathrm{I_h}}
+  \le M_{\mathrm{cert}} \equiv \max_{\omega \in \Omega_{\mathrm{bilayer}}(\Lambda)} \frac{1}{|G|}\sum_{g\in G} \Bigg( &-\sum_k \alpha_k \ln q_k(g\omega) \\
+  &+ h_{\mathbf{0}}\big(\sigma_{\mathrm{top}}(g\omega)\big) - h_{\mathbf{0}}\big(\sigma_{\mathrm{bot}}(g\omega)\big) + \Phi_{\mathrm{trans}}(g\omega) \Bigg).
+\end{aligned}
+\label{eq:thm2b}
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+\textit{Stage 1 (Exact 3D $\to$ 2D Schur Reduction):} Fix any periodic cross-section $L_x \times L_y$ ($A = L_x L_y$, $L_x, L_y > 2R$) and define the strictly positive vector $v(\sigma) \equiv \exp(H_{\mathrm{eff}}(\sigma))$ on the full space $\{\pm 1\}^A$ (without restricting to $Q = 0$). Since $H_{\mathrm{eff}}(P\sigma) = H_{\mathrm{eff}}(\sigma)$, we have $P v = v$. Let $\alpha \equiv \max_{\sigma_{\mathrm{bot}}} Z_{\mathrm{2D}}(\sigma_{\mathrm{bot}}; H_{\mathrm{eff}})$, where
+\[
+  Z_{\mathrm{2D}}(\sigma_{\mathrm{bot}}; H_{\mathrm{eff}})
+  \equiv \sum_{\omega \in \Omega_{\mathrm{bilayer}}(\sigma_{\mathrm{bot}})} \exp\!\Big(H_{\mathrm{eff}}\big(\sigma_{\mathrm{top}}(\omega)\big) - H_{\mathrm{eff}}(\sigma_{\mathrm{bot}})\Big)
+  = \frac{(M_A v)(\sigma_{\mathrm{bot}})}{v(\sigma_{\mathrm{bot}})}.
+\]
+Thus $M_A v \le \alpha v$ entrywise. Using Lemma~\ref{lem:inv} ($M_A^\top = P M_A P$) and $Pv = v$, we also have $M_A^\top v = P M_A P v = P M_A v \le \alpha P v = \alpha v$. Since $M_A \ge 0$, multiplying by $M_A$ yields $M_A M_A^\top v \le \alpha^2 v$, whence by the Collatz--Wielandt theorem $\|M_A\|_2^2 = \rho(M_A M_A^\top) \le \alpha^2$. Because $\rho(M_A) \le \|M_A\|_2$, for every finite $L_x \times L_y$ periodic cross-section:
+\begin{equation}
+  2\ln W_{\mathrm{I_c}}(A) \le 2\ln W_{\mathrm{I_h}}(A) = \frac{1}{A}\ln\|M_A\|_2
+  \le \max_{\sigma_{\mathrm{bot}} \in \{\pm 1\}^A} \frac{1}{A}\ln Z_{\mathrm{2D}}(\sigma_{\mathrm{bot}}; H_{\mathrm{eff}}).
+  \label{eq:stage1}
+\end{equation}
+
+\textit{Stage 2 (Uniform Finite-$L$ Bound for Arbitrary $\sigma_{\mathrm{bot}}$ and Thermodynamic Limit):} Fix an \emph{arbitrary} (not necessarily translation-invariant) $\sigma_{\mathrm{bot}} \in \{\pm 1\}^A$ on the $L_x \times L_y$ torus with $L_x, L_y > 2R$, and let $\pi(\omega)$ be the Gibbs distribution of $Z_{\mathrm{2D}}(\sigma_{\mathrm{bot}}; H_{\mathrm{eff}})$ over valid intralayer configurations $\omega$. By the variational principle for free energy,
+\[
+  \frac{1}{A}\ln Z_{\mathrm{2D}}(\sigma_{\mathrm{bot}}; H_{\mathrm{eff}})
+  = \frac{1}{A} H_\pi(\omega \mid \sigma_{\mathrm{bot}}) + \frac{1}{A}\sum_{r=1}^A \mathbb{E}_\pi\!\left[ h_r(\sigma_{\mathrm{top}}(\omega)) - h_r(\sigma_{\mathrm{bot}}) \right].
+\]
+Although $\pi$ is not translation-invariant for general $\sigma_{\mathrm{bot}}$, three exact finite-torus identities hold uniformly for every $\sigma_{\mathrm{bot}}$ and every $g \in G$:
+(i) For each rotated/reversed lexicographic ordering $(g, k)$ of the $A$ bilayer unit cells, let $\mathcal{S}_{g,k}$ be the set of ``seam'' cells whose radius-$R$ patch $\Lambda(r)$ wraps across the lexicographic boundary; then $|\mathcal{S}_{g,k}| \le 2R(L_x + L_y)$. Applying the exact Shannon chain rule and Gibbs' inequality with $q_k(\omega_{r_k}(g\omega_{\Lambda(r)}) \mid \omega_{P_k}(g\omega_{\Lambda(r)}), \sigma_{\mathrm{bot},\Lambda(r)})$ on interior cells $r \notin \mathcal{S}_{g,k}$ and the uniform distribution $q_{\mathrm{seam}} = 1/3$ over the three valid local $B$-cell states on seam cells $r \in \mathcal{S}_{g,k}$ defines a valid normalized joint distribution $Q_{g,k}(\omega \mid \sigma_{\mathrm{bot}})$ on the entire torus.
+(ii) Because the torus sum $H_{\mathrm{eff}}(\sigma)$ is $G$-invariant, $\sum_{r=1}^A [h_{\mathbf{0}}(\sigma_{\mathrm{top}}(g\omega_{\Lambda(r)})) - h_{\mathbf{0}}(\sigma_{\mathrm{bot}}(g\omega_{\Lambda(r)}))] = H_{\mathrm{eff}}(\sigma_{\mathrm{top}}(\omega)) - H_{\mathrm{eff}}(\sigma_{\mathrm{bot}})$ holds identically for every $g \in G$ and every $\omega$.
+(iii) For any local function $\psi$ and translation $t$, the sum $\sum_{r=1}^A [\psi(\omega_{S+r}) - \psi(\omega_{S+t+r})] \equiv 0$ telescopes identically to zero on the periodic torus for \emph{every individual configuration $\omega$}, and every $G$-conjugate $\Phi_{\mathrm{trans}}(g\omega)$ remains a pure translation difference since $g T_t g^{-1} = T_{g(t)}$.
+
+Averaging over $k$ (with weights $\alpha_k$) and $g \in G$, bounding every interior cell $r \notin \mathcal{S}_{g,k}$ pointwise by $M_{\mathrm{cert}}$ and every seam cell $r \in \mathcal{S}_{g,k}$ by $C_{\mathrm{loc}} \equiv \ln 3 + 2\|h_{\mathbf{0}}\|_\infty + \|\Phi_{\mathrm{trans}}\|_\infty$ (a finite constant independent of $\sigma_{\mathrm{bot}}$, $L_x$, and $L_y$), we obtain the uniform finite-size inequality
+\begin{equation}
+  2\ln W_{\mathrm{I_c}}(A) \le 2\ln W_{\mathrm{I_h}}(A)
+  \le M_{\mathrm{cert}} + \frac{2R(L_x + L_y)}{L_x L_y}\,\big(C_{\mathrm{loc}} - M_{\mathrm{cert}}\big)_+.
+  \label{eq:finite_L_uniform}
+\end{equation}
+Taking $L_x, L_y \to \infty$ yields Eq.~\eqref{eq:thm2b} for the periodic-tube bulk limits $W_{\mathrm{I_h}} = \lim_{L_x,L_y\to\infty} W_{\mathrm{I_h}}(L_x L_y)$ and $W_{\mathrm{I_c}} = \lim_{L_x,L_y\to\infty} W_{\mathrm{I_c}}(L_x L_y)$, which coincide with the thermodynamic-limit bulk entropies under the standard boundary-condition independence assumption for 3D Ice~I.
+\end{proof}
+
+Finite-cross-section oracle checks confirm the tightness of Stage~1: on $4\times 4$, even a single nearest-neighbor Schur coupling $J_1 = -0.0290$ reduces $\max_{\sigma_{\mathrm{bot}}} Z_{\mathrm{2D}}^{1/(2A)}$ from $1.530369$ to $1.515635$---within $+0.00086$ of the exact $4\times 4$ eigenvalue $1.514777$.
+
+Implementing Stage~2 on the $D_3 \times \mathbb{Z}_2$-symmetric 24-edge, 6-$T$-site \texttt{RosetteExt} patch ($7$ complete $B$-cells plus $3$ outer stubs, $R=2$; $|\Omega|=400{,}242$ states, $33{,}415$ orbits) with $D_3 \times \mathbb{Z}_2$-invariant, $P$-even Schur couplings $(J_1, J_2, J_3, K_4) = (-0.02512, -0.00299, -0.00123, -0.00017)$, pure-translation shifts $(1,0),(1,1),(2,0)$, and alternating Blahut--Arimoto / L-BFGS optimization produces the explicit certificate \texttt{data/theorem2b\_rosette\_best\_cert.txt}. Because Theorem~\ref{thm:2} holds for \emph{any} valid certificate regardless of how the optimizer found it, rigor depends solely on independent verification.
+
+To eliminate all floating-point and \texttt{libm} rounding ambiguity, we wrote a zero-dependency, \textbf{zero-float} Python verifier (\texttt{scripts/verify\_theorem2b\_interval.py}) that parses every parameter from the certificate as an exact rational (\texttt{fractions.Fraction}), verifies $\sum_k \alpha_k = 1$ in exact rational arithmetic, reconstructs the bilayer incidence graph, all $400{,}242$ valid 2-in/2-out states, $D_3\times\mathbb{Z}_2$ orbit closure, strict lexicographic past sets, $P$-evenness, torus balance, and pure-translation shift bijections directly from the honeycomb bilayer adjacency rules, verifies that every local choice occurring among all $400{,}242$ valid states lies inside its context support mask (so each softmax distribution satisfies $\sum_{c \in V_{\mathrm{ctx}}} q_k(c \mid \mathrm{ctx}) = 1$ with positive probability on every realized choice), and evaluates the $G$-averaged objective~\eqref{eq:thm2b} and $\exp(\cdot)$ in \textbf{100-bit fixed-point integer interval arithmetic} (scale $S = 2^{100}$, $1\;\mathrm{ULP} < 7.9\times 10^{-31}$) using proved analytic Taylor remainder bounds and directed upward rounding. In $\sim 10\;\mathrm{s}$, it rigorously certifies:
+\begin{equation}
+  2\ln W_{\mathrm{I_c}} \le 2\ln W_{\mathrm{I_h}} \le \WupCertLog,
+  \qquad
+  W_{\mathrm{I_c}} \le W_{\mathrm{I_h}} \le \WupBest
+  \label{eq:upper_cert}
+\end{equation}
+(unrounded rigorous upper bound $1.522569346000588$, strictly rounded up to 10 decimal places).
+
+\subsection{Theorem 3: Nagle-Dual Open-Tube Lower Bounds with Collatz--Wielandt Certification}
+
+Following Nagle's positive loop-gas expansion~\cite{Nagle1966} and the open-tube supermultiplicativity framework used by Chen and Ran~\cite{ChenRan2026}, we combine open-boundary dual transfer matrices with explicit Collatz--Wielandt certification, IEEE-754 forward-error bounds, and strict downward floor rounding to resolve separate lower bounds for Ice~I$_{\mathrm{h}}$ and Ice~I$_{\mathrm{c}}$:
+
+\begin{theorem}[Nagle-Dual Open-Tube Supermultiplicativity and Collatz--Wielandt Bound]
+\label{thm:3}
+Let $D_{\mathrm{open}}(L_x,L_y)$ be the entrywise non-negative open-boundary Nagle-dual single-bilayer transfer matrix on an $L_x \times L_y$ tube ($A = L_x L_y$, even-parity dimension $2^{A-1}$), obtained by setting all lateral inter-tube dual bond variables $\tau_{\mathrm{cut}} = 0$. Then $D_{\mathrm{open}}^\top = P_{\mathrm{open}} D_{\mathrm{open}} P_{\mathrm{open}}$, and for every strictly positive vector $v > 0$ on the even-parity sector:
+\begin{equation}
+  W_{\mathrm{I_c}} \ge \frac{3}{2} \left(\min_\tau \frac{(D_{\mathrm{open}} v)(\tau)}{v(\tau)}\right)^{1/(2A)}, \qquad
+  W_{\mathrm{I_h}} \ge \frac{3}{2} \left(\min_\tau \frac{(D_{\mathrm{open}}^\top D_{\mathrm{open}} v)(\tau)}{v(\tau)}\right)^{1/(4A)}.
+  \label{eq:thm2d}
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Partitioning a large periodic Ice~I$_{\mathrm{h}}$ (vertical along $[0001]$) or Ice~I$_{\mathrm{c}}$ (tilted along $[111]$) crystal into $K$ vertex-disjoint (hence edge-disjoint) open $L_x \times L_y \times L_z$ tubes and restricting the strictly positive sum~\eqref{eq:nagle_dual} to Eulerian subgraphs $H$ using no inter-tube edges drops only non-negative terms. Because every omitted inter-tube edge contributes degree $0$ to its endpoints and $w(0) = 1$, the remaining subgraphs factorize identically across the $K$ disjoint tubes with zero boundary penalty, giving $Z_{\mathrm{Ice}}(G) \ge [Z_{\mathrm{open}}(L_x,L_y,L_z)]^K$. Taking $L_z \to \infty$ gives $W_{\mathrm{I_c}} \ge \frac{3}{2}\rho(D_{\mathrm{open}})^{1/(2A)}$ and $W_{\mathrm{I_h}} \ge \frac{3}{2}\|D_{\mathrm{open}}\|_2^{1/(2A)}$. Applying the Collatz--Wielandt min-ratio lower bound to the non-negative matrices $D_{\mathrm{open}}$ and $D_{\mathrm{open}}^\top D_{\mathrm{open}}$ eliminates all iterative eigenvalue error, yielding Eq.~\eqref{eq:thm2d}.
+\end{proof}
+
+By compressing to the exact even-parity sector ($2^{A-1}$), slicing the outer loop over row-0 output $t_0$ (reducing peak RAM by $32\times$ to $3 \cdot 2^{A-1} \cdot 8\;\text{bytes}$), and factoring each dense $2^{2L_x-1} \times 2^{2L_x-1}$ row transfer into $L_x$ sequential L1-cache single-site transfers, we certified open tubes up to $\WloTubeLabel$ ($A = \WloTubeArea$, $\dim = 536{,}870{,}912$, $12.0\;\mathrm{GB}$ RAM) in double precision (Table~\ref{tab:bounds} and Fig.~\ref{fig:bounds}), advancing the certified lower bounds to $W_{\mathrm{I_h}} \ge \WloIhBest$ and $W_{\mathrm{I_c}} \ge \WloIcBest$.
+
+\textit{Floating-point error bound and downward rounding:} In both \texttt{theorem2d\_dual\_lower.cpp} and \texttt{theorem2d\_dual\_sliced.cpp}, every operation in the transfer application $y = D_{\mathrm{open}} v$ is an addition or multiplication of strictly non-negative numbers ($v > 0$, weights in $\{1, 1/3, 1/9\}$), so catastrophic cancellation never occurs. By standard IEEE-754 forward-error analysis~\cite{Higham2002} with unit roundoff $u = 2^{-53} \approx 1.11\times 10^{-16}$, each output entry satisfies $|\mathrm{fl}(y_i) - y_i| \le \gamma_K y_i$, where $\gamma_K = Ku/(1-Ku)$ and the effective sequential accumulation depth per output entry is $K_{\mathrm{sliced}} \le (2^{2L_x}+1) + 5 L_x (L_y - 1) \le 1{,}150$ in the site-factorized engine ($L_x \le 5, L_y \le 6$; one row-0 table sum of at most $2^{2L_x}$ products plus $L_x(L_y-1)$ single-site steps of at most 1 multiplication and 4 additions) and $K_{\mathrm{dense}} \le L_y (2^{2L_x}+1) \le 1{,}285$ in the dense-row engine ($L_x \le 4, L_y \le 5$). In both engines $K < 1{,}300$, giving $\gamma_K < 1.5\times 10^{-13}$ per $D_{\mathrm{open}}$ application (and $< 3.0\times 10^{-13}$ for $D_{\mathrm{open}}^\top D_{\mathrm{open}} v$ plus ratio evaluation). The downward safety factor $(1 - 10^{-11})$ therefore exceeds the worst-case rounding error by more than $30\times$. Furthermore, all 10-digit lower bounds in Table~\ref{tab:bounds} are strictly rounded \emph{down} (floor-rounded; for the pre-archived $5\times 5$, $4\times 7$, and $5\times 6$ logs printed with round-to-nearest \texttt{\%.10f}, Table~\ref{tab:bounds} conservatively subtracts $10^{-10}$ to guarantee strict downward rounding without re-running the 112-thread calculation).
+
+\begin{remark}
+Although Table~\ref{tab:bounds} gives $W_{\mathrm{I_h}}^{\mathrm{open}}(5\times 6) > W_{\mathrm{I_c}}^{\mathrm{open}}(5\times 6)$ by $\approx 2.9\times 10^{-5}$, this separation reflects finite-width open-boundary surface effects on the tube sides and does \emph{not} constitute a deterministic proof of bulk $W_{\mathrm{I_h}} > W_{\mathrm{I_c}}$ (the certified bulk interval width $\BracketWidthIh$ still encompasses both polytypes).
+\end{remark}
+
+\begin{table}[t]
+\centering
+\caption{Summary of deterministic (zero-MC) certified bounds on 3D water-ice residual entropy $W_{\mathrm{I_h}}, W_{\mathrm{I_c}}$ in the thermodynamic limit, compared against literature. All lower bounds apply the $(1-10^{-11})$ forward-error safety factor and strict downward rounding: $3\times 4$ to $4\times 5$ from full double-precision \texttt{data/theorem2d\_small.log}; $4\times 6$ from \texttt{data/theorem2d\_4x6.log}; $5\times 5$, $4\times 7$, $5\times 6$ from pre-archived logs conservatively decremented by $10^{-10}$ to guard against round-to-nearest display. The Theorem~2 upper bound is strictly rounded up from zero-float 100-bit interval arithmetic (\texttt{scripts/verify\_theorem2b\_interval.py}).}
+\label{tab:bounds}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Method / Source & $W_{\mathrm{I_c}} \ge$ & $W_{\mathrm{I_h}} \ge$ & $W_{\mathrm{I_c}}\le W_{\mathrm{I_h}} \le$ & I$_{\mathrm{h}}$ Width \\
+\midrule
+Pauling (1935) / Onsager--Dupuis (1960) & $1.500000$ & $1.500000$ & --- & --- \\
+Chen \& Ran~\cite{ChenRan2026} (2026) & $1.503360$ & $1.503360$ & $1.540196$ & $0.036836$ \\
+\midrule
+Direct 3D Adamantane-10 (Eq.~\ref{eq:thm2a}) & --- & --- & $1.53740937$ (I$_{\mathrm{c}}$ only) & --- \\
+Thm~3: Open Dual $3\times 4$ ($A=12$) & $1.5033603955$ & $1.5033843285$ & --- & --- \\
+Thm~3: Open Dual $4\times 4$ ($A=16$) & $1.5037888101$ & $1.5038155797$ & --- & --- \\
+Thm~3: Open Dual $4\times 5$ ($A=20$) & $1.5040525106$ & $1.5040801990$ & --- & --- \\
+Thm~3: Open Dual $4\times 6$ ($A=24$) & $1.5042297276$ & $1.5042577492$ & --- & --- \\
+Thm~3: Open Dual $5\times 5$ ($A=25$) & $1.5043455552$ & $1.5043741449$ & --- & --- \\
+Thm~3: Open Dual $4\times 7$ ($A=28$) & $1.5043565773$ & $1.5043848172$ & --- & --- \\
+Thm~3: Open Dual $\WloTubeLabel$ ($A=\WloTubeArea$) & $\mathbf{\WloIcBest}$ & $\mathbf{\WloIhBest}$ & --- & --- \\
+Thm~2: Bilayer \texttt{Rosette7} ($J_1$) & --- & --- & $1.53433575$ & --- \\
+Thm~2: Bilayer \texttt{RosetteExt} (interval-verified) & --- & --- & $\mathbf{\WupBest}$ & --- \\
+\midrule
+\textbf{Combined Certified Bracket} & $\mathbf{\WloIcBest}$ & $\mathbf{\WloIhBest}$ & $\mathbf{\WupBest}$ & $\mathbf{\BracketWidthIh}$ (\textbf{$-$\BracketPct{}}) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.72\textwidth, height=5.5cm,
+  xlabel={Residual entropy factor $W = \exp(S/k_B)$},
+  xmin=1.499, xmax=1.545,
+  xtick={1.50,1.51,1.52,1.53,1.54},
+  xticklabel style={/pgf/number format/fixed,/pgf/number format/precision=2},
+  ymin=0.5, ymax=5.1,
+  ytick={1,2,3,4},
+  yticklabels={{Pauling / Onsager (1935/60)}, {Chen \& Ran (2026)}, {Thm 2 (\texttt{Rosette7}) + 4$\times$6}, {\textbf{Thm 2 (\texttt{RosetteExt}) + $\WloTubeLabel$}}},
+  grid=major, xmajorgrids=true, ymajorgrids=false,
+  grid style={dashed,gray!30},
+  legend pos=north east, legend style={font=\footnotesize,fill=white,fill opacity=0.95}
+]
+% True bulk reference line
+\addplot[red!75!black, thick, dashed] coordinates {(1.50747,0.5) (1.50747,5.1)};
+\addlegendentry{Bulk value $W \approx 1.50747$}
+
+% Pauling lower
+\addplot[gray, ultra thick, mark=|, mark size=4pt] coordinates {(1.500000,1) (1.543,1)};
+% Chen & Ran 2026
+\addplot[orange!85!black, line width=3pt, mark=|, mark size=5pt] coordinates {(1.503360,2) (1.540196,2)};
+% Intermediate Ice Ih consistent pair: Rosette7 + 4x6
+\addplot[blue!55!cyan, line width=3pt, mark=|, mark size=5pt] coordinates {(1.504258,3) (1.534336,3)};
+% Best certified Ice Ih bracket
+\addplot[blue!75!black, line width=4pt, mark=|, mark size=6pt] coordinates {(1.504572,4) (1.522570,4)};
+
+\node[anchor=west,font=\scriptsize,orange!70!black] at (axis cs:1.523,2.24) {width $0.03684$};
+\node[anchor=west,font=\scriptsize\bfseries,blue!75!black] at (axis cs:1.5233,4.0) {width $\BracketWidthIh$ ($-$\BracketPct{})};
+\end{axis}
+\end{tikzpicture}
+\caption{Compression of deterministic, zero-MC certified bounds on Ice~I$_{\mathrm{h}}$ residual entropy $W_{\mathrm{I_h}}$ relative to the bulk estimate $W \approx 1.50747$ (dashed vertical line). Theorems~\ref{thm:2} and~\ref{thm:3} reduce the 2026 certified bracket width~\cite{ChenRan2026} by more than half, primarily by tightening the upper bound by $0.01763$ (leaving a remaining upper gap of $+0.01510$ above the bulk value).}
+\label{fig:bounds}
+\end{figure}
+
+% ============================================================================
+\section{Discussion, Verification Scope, and Reproducibility}
+% ============================================================================
+
+We emphasize the explicit methodological distinction across the components of this work (summarized in Table~\ref{tab:scope}). Theorem~\ref{thm:1} establishes exact finite-cross-section inequalities whose evaluation up to $N = 18{,}432$ molecules uses strict $Q = 0$ unbiased loop Monte Carlo sampling, providing strong statistical evidence ($+29.6\sigma$ pooled asymmetry plateau; $+13.4\sigma$ direct non-perturbative Rayleigh--Ritz lower bound $W_{\mathrm{I_h}}(A) - W_{\mathrm{I_c}}(A) \ge (1.89\pm 0.14)\times 10^{-6}$ across periodic tubes $A = 100\text{--}576$) that $S_{\mathrm{I_h}} > S_{\mathrm{I_c}}$ persists in the thermodynamic limit and explaining why finite-$D$ tensor-network approximations can miss an $O(10^{-6})$ gap. A purely analytic, zero-MC proof that $\liminf_{A\to\infty}\delta_{\mathrm{hk}}(A) > 0$ in the 3D gapless Coulomb phase remains an open mathematical problem. Conversely, Theorems~\ref{thm:2} and~\ref{thm:3} are deterministic, computer-assisted mathematical bounds: their upper-bound certificate is verified exhaustively in zero-float 100-bit integer interval arithmetic, and their lower-bound Collatz--Wielandt ratios are protected by explicit non-negative IEEE-754 forward-error bounds and downward floor rounding.
+
+\begin{table}[t]
+\centering
+\caption{Verification scope and trust boundary across the four layers of this study.}
+\label{tab:scope}
+\footnotesize
+\begin{tabular}{@{}p{3.0cm}p{5.5cm}p{6.6cm}@{}}
+\toprule
+Layer & Scope Covered & Verification Method / Assumptions \\
+\midrule
+Lean~4 Formalization (\texttt{lean/IceEntropy/}) & Abstract finite-dimensional algebraic, spectral, and variational lemmas for Lemma~\ref{lem:inv} and Theorems~\ref{thm:1}--\ref{thm:3} (20 headline theorems). & Machine-checked in Lean~v4.36.0 + Mathlib (\texttt{lake build} passed), zero \texttt{sorry}, standard 3 axioms only. Takes lattice relations ($M_A^\top = P M_A P$, tube embedding, torus-summed $\Phi\equiv 0$) as hypotheses; does not verify numerical certificates. \\
+\addlinespace
+Analytic Geometry \& Limit Proofs & Bilayer adjacency $\Rightarrow M_A^\top = P M_A P$; diagonal positivity $(M_A)_{\sigma,\sigma} \ge 2$; Stage~2 finite-$L$ seam bound Eq.~\eqref{eq:finite_L_uniform}. & Human-verified mathematical proofs in Sections~2, 3, and 5. Irreducibility and dominance of $Q=0$ (used in Thm~\ref{thm:1}, verified for $A \le 24$) and 3D bulk boundary-condition independence are treated as standard assumptions. \\
+\addlinespace
+Deterministic Bounds (Theorems~\ref{thm:2} \& \ref{thm:3}) & $W_{\mathrm{I_c}} \le W_{\mathrm{I_h}} \le \WupBest$; $W_{\mathrm{I_h}} \ge \WloIhBest$, $W_{\mathrm{I_c}} \ge \WloIcBest$. & Upper: zero-float 100-bit integer interval arithmetic (\texttt{verify\_theorem2b\_interval.py}, 400,242 states, strict ceil). Lower: Collatz--Wielandt ratios + non-negative IEEE-754 forward-error bound + strict floor. \\
+\addlinespace
+$S_{\mathrm{I_h}} > S_{\mathrm{I_c}}$ Evaluation (Thm~\ref{thm:1} \& Sec.~4) & Large-$L$ strict $Q=0$ evaluation of $B_{\mathrm{RR}}$ ($L \le 24$, $N \le 18{,}432$) and 28th-order Nagle series tail range. & Strict $Q=0$ loop MC (40 independent replicas, ergodicity cross-check, $L_z \le 32$ audit, jackknife) + exact rational cluster counts with unproved tail ansatz. Strong statistical/combinatorial evidence, not an analytic $A\to\infty$ proof. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+All C++20 solvers, explicit numerical certificates, raw data logs, standalone verification scripts (including \texttt{verify\_theorem2b\_interval.py}, \texttt{theorem1\_sys\_check.cpp}, and multi-core extensions to 12-$T$-site bilayers and $5\times 6$ tubes), and the Lean~4 modules (\texttt{lean/IceEntropy/}) are openly available at \url{https://github.com/vitroid/M2026G} for independent third-party audit.
+
+\section*{Acknowledgments and Disclosure of AI Assistance}
+The present work was supported by JSPS KAKENHI Grant No.~24K22187, JSPS Program for Forming Japan's Peak Research Universities (J-PEAKS) Grant No.~JPJS00420230010, and the Research Center for Computational Science in providing computational resources (Project No.~26-IMS-C031). In accordance with ChemRxiv and COPE guidelines on transparency, generative artificial intelligence tools (Google Antigravity / Gemini and Claude) were used to assist with mathematical derivations, C++20/Python code implementation, certificate verifier implementation, internal peer review, and manuscript drafting. Because AI assistance was involved in implementing both solvers and verification scripts, verification independence is safeguarded by reconstructing the bilayer patch geometry axiomatically from lattice incidence rules, checking the upper-bound certificate in zero-float 100-bit integer interval arithmetic, cross-checking distinct algorithms on small lattices, and releasing all code and certificates publicly for third-party auditing. The author reviewed, verified, and takes full responsibility for all scientific content, calculations, verification outputs, and text.
+
+\begin{thebibliography}{99}
+
+\bibitem{GiauqueAshley1933}
+W.~F.~Giauque and M.~F.~Ashley, ``Molecular rotation in ice at $10^\circ\mathrm{K}$. Free energy of formation and entropy of water,'' \emph{Phys. Rev.} \textbf{43}, 81 (1933). \href{https://doi.org/10.1103/PhysRev.43.81.2}{doi:10.1103/PhysRev.43.81.2}
+
+\bibitem{GiauqueStout1936}
+W.~F.~Giauque and J.~W.~Stout, ``The entropy of water and the third law of thermodynamics. The heat capacity of ice from 15 to $273^\circ\mathrm{K}$,'' \emph{J. Am. Chem. Soc.} \textbf{58}, 1144--1150 (1936). \href{https://doi.org/10.1021/ja01298a023}{doi:10.1021/ja01298a023}
+
+\bibitem{BernalFowler1933}
+J.~D.~Bernal and R.~H.~Fowler, ``A theory of water and ionic solution, with particular reference to hydrogen and hydroxyl ions,'' \emph{J. Chem. Phys.} \textbf{1}, 515--548 (1933). \href{https://doi.org/10.1063/1.1749327}{doi:10.1063/1.1749327}
+
+\bibitem{Pauling1935}
+L.~Pauling, ``The structure and entropy of ice and of other crystals with some randomness of atomic arrangement,'' \emph{J. Am. Chem. Soc.} \textbf{57}, 2680--2684 (1935). \href{https://doi.org/10.1021/ja01315a102}{doi:10.1021/ja01315a102}
+
+\bibitem{Lieb1967}
+E.~H.~Lieb, ``Residual entropy of square ice,'' \emph{Phys. Rev.} \textbf{162}, 162--172 (1967). \href{https://doi.org/10.1103/PhysRev.162.162}{doi:10.1103/PhysRev.162.162}
+
+\bibitem{TajimaMatsuoSuga1982}
+Y.~Tajima, T.~Matsuo, and H.~Suga, ``Phase transition in KOH-doped hexagonal ice,'' \emph{Nature} \textbf{299}, 810--812 (1982). \href{https://doi.org/10.1038/299810a0}{doi:10.1038/299810a0}
+
+\bibitem{Singer2005}
+S.~J.~Singer, J.-L.~Kuo, T.~K.~Hirsch, C.~Knight, L.~Ojam\"ae, and M.~L.~Klein, ``Hydrogen-bond topology and the ice VII/VIII and ice I$_{\mathrm{h}}$/XI proton-ordering phase transitions,'' \emph{Phys. Rev. Lett.} \textbf{94}, 135701 (2005). \href{https://doi.org/10.1103/PhysRevLett.94.135701}{doi:10.1103/PhysRevLett.94.135701}
+
+\bibitem{MatsumotoYagasakiTanaka2021}
+M.~Matsumoto, T.~Yagasaki, and H.~Tanaka, ``On the anomalous homogeneity of hydrogen-disordered ice and its origin,'' \emph{J. Chem. Phys.} \textbf{155}, 164502 (2021). \href{https://doi.org/10.1063/5.0065215}{doi:10.1063/5.0065215}
+
+\bibitem{OnsagerDupuis1960}
+L.~Onsager and M.~Dupuis, ``The electrical properties of ice,'' in \emph{Rendiconti della Scuola Internazionale di Fisica ``Enrico Fermi,'' Corso X} (Zanichelli, Bologna, 1960), pp.~294--315.
+
+\bibitem{OnsagerDupuis1962}
+L.~Onsager and M.~Dupuis, ``The electrical properties of ice,'' in \emph{Electrolytes}, edited by B.~Pesce (Pergamon, Oxford, 1962), pp.~27--46.
+
+\bibitem{DiMarzioStillinger1964}
+E.~A.~DiMarzio and F.~H.~Stillinger, Jr., ``Residual entropy of ice,'' \emph{J. Chem. Phys.} \textbf{40}, 1577--1581 (1964). \href{https://doi.org/10.1063/1.1725363}{doi:10.1063/1.1725363}
+
+\bibitem{Nagle1966}
+J.~F.~Nagle, ``Lattice statistics of hydrogen bonded crystals. I. The residual entropy of ice,'' \emph{J. Math. Phys.} \textbf{7}, 1484--1491 (1966). \href{https://doi.org/10.1063/1.1705058}{doi:10.1063/1.1705058}
+
+\bibitem{BarkemaNewman1998}
+G.~T.~Barkema and M.~E.~J.~Newman, ``Monte Carlo simulation of ice models,'' \emph{Phys. Rev. E} \textbf{57}, 1155--1166 (1998). \href{https://doi.org/10.1103/PhysRevE.57.1155}{doi:10.1103/PhysRevE.57.1155}
+
+\bibitem{BergMugurumaOkamoto2007}
+B.~A.~Berg, C.~Muguruma, and Y.~Okamoto, ``Residual entropy of ordinary ice from multicanonical simulations,'' \emph{Phys. Rev. B} \textbf{75}, 092202 (2007). \href{https://doi.org/10.1103/PhysRevB.75.092202}{doi:10.1103/PhysRevB.75.092202}
+
+\bibitem{HerreroRamirez2013}
+C.~P.~Herrero and R.~Ram\'irez, ``Configurational entropy of ice from thermodynamic integration,'' \emph{Chem. Phys. Lett.} \textbf{568--569}, 70--74 (2013). \href{https://doi.org/10.1016/j.cplett.2013.03.010}{doi:10.1016/j.cplett.2013.03.010}
+
+\bibitem{HerreroRamirez2014}
+C.~P.~Herrero and R.~Ram\'irez, ``Configurational entropy of hydrogen-disordered ice polymorphs,'' \emph{J. Chem. Phys.} \textbf{140}, 234502 (2014). \href{https://doi.org/10.1063/1.4882650}{doi:10.1063/1.4882650}
+
+\bibitem{Kolafa2014}
+J.~Kolafa, ``Residual entropy of ices and clathrates from Monte Carlo simulation,'' \emph{J. Chem. Phys.} \textbf{140}, 204507 (2014). \href{https://doi.org/10.1063/1.4879061}{doi:10.1063/1.4879061}
+
+\bibitem{Vanderstraeten2018}
+L.~Vanderstraeten, B.~Vanhecke, and F.~Verstraete, ``Residual entropies for three-dimensional frustrated spin systems with tensor networks,'' \emph{Phys. Rev. E} \textbf{98}, 042145 (2018). \href{https://doi.org/10.1103/PhysRevE.98.042145}{doi:10.1103/PhysRevE.98.042145}
+
+\bibitem{LiCenWangYang2024}
+D.-Z.~Li, Y.-J.~Cen, X.~Wang, and X.-B.~Yang, ``Residual entropy of ice: A study based on transfer matrices,'' \emph{Phys. Rev. B} \textbf{110}, 195414 (2024). \href{https://doi.org/10.1103/PhysRevB.110.195414}{doi:10.1103/PhysRevB.110.195414}
+
+\bibitem{XuLinZhang2025}
+X.-Z.~Xu, T.-Y.~Lin, and G.-M.~Zhang, ``Equivalence of residual entropy of hexagonal and cubic ices from tensor network methods,'' \href{https://arxiv.org/abs/2511.22477}{arXiv:2511.22477} (2025).
+
+\bibitem{ChenRan2026}
+Z.~Chen and S.~Ran, ``Hexagonal stacking maximizes proton configurational entropy among Ice-I polytypes,'' \href{https://arxiv.org/abs/2608.07613}{arXiv:2608.07613} (2026).
+
+\bibitem{Henley2010}
+C.~L.~Henley, ``The `Coulomb phase' in frustrated systems,'' \emph{Annu. Rev. Condens. Matter Phys.} \textbf{1}, 179--210 (2010). \href{https://doi.org/10.1146/annurev-conmatphys-070909-104138}{doi:10.1146/annurev-conmatphys-070909-104138}
+
+\bibitem{Higham2002}
+N.~J.~Higham, \emph{Accuracy and Stability of Numerical Algorithms}, 2nd ed. (SIAM, Philadelphia, 2002).
+
+\end{thebibliography}
+
+\end{document}

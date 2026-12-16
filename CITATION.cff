@@ -1,0 +1,44 @@
+cff-version: 1.2.0
+title: "M2026G: Evidence for Strictly Higher Residual Entropy in Hexagonal than Cubic Ice and Certified Deterministic Bounds"
+message: "If you use this code, certificates, formal proofs, or analysis, please cite the ChemRxiv preprint and this repository."
+type: software
+version: "1.0.0"
+date-released: "2026-12-16"
+license:
+  - MIT
+  - CC-BY-4.0
+authors:
+  - family-names: "Matsumoto"
+    given-names: "Masakazu"
+    email: "vitroid@gmail.com"
+    affiliation: "Research Institute for Interdisciplinary Science, Okayama University"
+repository-code: "https://github.com/vitroid/M2026G"
+url: "https://chemrxiv.org/doi/full/10.26434/chemrxiv.15013629/v1"
+abstract: >-
+  Reproducibility archive, C++20 solvers, zero-float 100-bit integer interval-arithmetic
+  upper-bound verifier, Collatz-Wielandt open-tube lower-bound engines, Lean 4 formalization
+  of 20 abstract algebraic and variational lemmas, machine-readable claims specification,
+  automated verification test suite, and bilingual LaTeX manuscripts accompanying
+  "Evidence for Strictly Higher Residual Entropy in Hexagonal than Cubic Ice and Certified
+  Deterministic Bounds" (ChemRxiv, 2026).
+keywords:
+  - water ice
+  - residual entropy
+  - hexagonal and cubic ice
+  - transfer operator
+  - variational bounds
+  - computer-assisted proof
+  - interval arithmetic
+  - Lean 4
+  - agent-native research artifact
+preferred-citation:
+  type: article
+  authors:
+    - family-names: "Matsumoto"
+      given-names: "Masakazu"
+      affiliation: "Research Institute for Interdisciplinary Science, Okayama University"
+  title: "Evidence for Strictly Higher Residual Entropy in Hexagonal than Cubic Ice and Certified Deterministic Bounds"
+  year: 2026
+  journal: "ChemRxiv"
+  doi: "10.26434/chemrxiv.15013629/v1"
+  url: "https://chemrxiv.org/doi/full/10.26434/chemrxiv.15013629/v1"

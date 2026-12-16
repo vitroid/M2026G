@@ -4,7 +4,7 @@
 //   o_hockey: D_3-symmetrized 4-spin "hockey stick" {(0,0),(0,1),(0,2),(1,0)} minus its P-mirror!
 //   - Captures 41.2% of exact gap in Donsker-Varadhan (= 82.4% of exact gap in Rayleigh-Ritz!) on 4x5!
 //   - Tiny variance (~0.19) => ~10x higher SNR than 6-spin motifs!
-//   - ZERO fitted parameters => ZERO overfitting bias!
+//   - Pre-fixed single motif (no fitted MC parameters)
 //
 // Also evaluates the frozen Top-3 4-spin linear combination (weights frozen from exact 4x5 TM)
 // and computes BOTH:
@@ -347,13 +347,13 @@ int main() {
         SymMotif({{0,0}, {0,1}, {1,-1}, {1,1}})
     };
 
-    // Frozen weights (zero overfitting! Chosen cleanly from exact 4x5 ratios: +1.0, -0.45, +0.20)
+    // Pre-fixed weights (chosen from exact 4x5 TM ratios: +1.0, -0.45, +0.20)
     // Optimal DV lambda ~ -delta / var ~ -6e-4 / 0.19 ~ -0.0030 (fixed constant for ALL L!)
     const std::array<double, 3> frozen_w = {1.0, -0.45, 0.20};
     const double fixed_lam_h = -0.0030;
     const double fixed_lam_3 = -0.0028;
 
-    std::cout << "=== Theorem 1 Non-Perturbative Witness Evaluation (ZERO Fitted Parameters / ZERO Overfitting Bias!) ===\n";
+    std::cout << "=== Theorem 1 Non-Perturbative Witness Evaluation (Pre-Fixed Parameters) ===\n";
     std::cout << "Witness 1 (o_hockey): single 4-spin motif {(0,0),(0,1),(0,2),(1,0)} - P-mirror, fixed lam=" << fixed_lam_h << "\n";
     std::cout << "Witness 2 (o_top3):   frozen Top-3 4-spin combo (1.0, -0.45, +0.20), fixed lam=" << fixed_lam_3 << "\n";
     std::cout << "OpenMP threads = " << omp_get_max_threads() << "\n\n";

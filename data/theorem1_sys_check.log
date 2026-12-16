@@ -1,0 +1,38 @@
+OpenMP threads = 10
+
+=== Part 1: Exact 3x4 Periodic Bilayer Transfer-Matrix Finite-Lz Audit (Q=0, D=924) ===
+  Exact Lz = inf: delta_hk = 2.805665e-04
+  Lz= 4 (mirror sep  2): delta_hk = 3.017752e-04 | rel diff vs inf = +7.559e-02
+  Lz= 8 (mirror sep  4): delta_hk = 2.806795e-04 | rel diff vs inf = +4.028e-04
+  Lz=12 (mirror sep  6): delta_hk = 2.805670e-04 | rel diff vs inf = +1.475e-06
+  Lz=16 (mirror sep  8): delta_hk = 2.805665e-04 | rel diff vs inf = +5.232e-09
+  Lz=24 (mirror sep 12): delta_hk = 2.805665e-04 | rel diff vs inf = +2.473e-14
+  Lz=32 (mirror sep 16): delta_hk = 2.805665e-04 | rel diff vs inf = -4.405e-14
+
+=== Part 2: Q=0 Ergodicity Cross-Check (Strict Q=0 vs Full-Q Post-Selected on Q=0, Lz=16) ===
+  L= 6 | Strict Q=0: del=8.090e-04+/-1.25e-04, chi=0.2479+/-0.0004 | Full-Q(Q=0 ps): del=1.006e-03+/-1.41e-04, chi=0.2476+/-0.0005 | diff=-1.04s (del), +0.51s (chi)
+  L= 8 | Strict Q=0: del=1.141e-03+/-1.54e-04, chi=0.2581+/-0.0006 | Full-Q(Q=0 ps): del=1.055e-03+/-1.68e-04, chi=0.2592+/-0.0008 | diff=+0.38s (del), -1.06s (chi)
+  L=10 | Strict Q=0: del=1.048e-03+/-1.15e-04, chi=0.2611+/-0.0006 | Full-Q(Q=0 ps): del=1.166e-03+/-1.95e-04, chi=0.2608+/-0.0010 | diff=-0.52s (del), +0.26s (chi)
+
+=== Part 3: Strict Q=0 MC Lz-Convergence Audit at L = 10 (40 independent replicas) ===
+L=10 Lz= 8 (N= 1600) | del=+1.134e-03+/-1.37e-04 ( 8.3s) | chi=0.2614+/-0.0005 | blk=-5.02e-05+/-9.27e-05 | RR(eta1)JK=1.060e-06+/-1.54e-07 (dRep=+4.2e-11) | RR(eta*)JK=1.825e-06+/-4.94e-07 (dRep=+4.3e-10) | acc=0.966 | tau=2.35
+L=10 Lz=12 (N= 2400) | del=+1.065e-03+/-1.20e-04 ( 8.8s) | chi=0.2608+/-0.0007 | blk=-1.13e-04+/-9.40e-05 | RR(eta1)JK=9.821e-07+/-1.36e-07 (dRep=+5.5e-11) | RR(eta*)JK=1.583e-06+/-4.34e-07 (dRep=+5.6e-10) | acc=0.994 | tau=3.30
+L=10 Lz=16 (N= 3200) | del=+1.159e-03+/-1.50e-04 ( 7.7s) | chi=0.2613+/-0.0006 | blk=-5.65e-05+/-9.36e-05 | RR(eta1)JK=1.088e-06+/-1.70e-07 (dRep=+2.4e-11) | RR(eta*)JK=1.913e-06+/-5.45e-07 (dRep=+2.5e-10) | acc=0.999 | tau=3.39
+L=10 Lz=24 (N= 4800) | del=+1.343e-03+/-1.73e-04 ( 7.8s) | chi=0.2598+/-0.0007 | blk=+6.39e-05+/-1.42e-04 | RR(eta1)JK=1.298e-06+/-1.95e-07 (dRep=+5.7e-11) | RR(eta*)JK=2.603e-06+/-6.23e-07 (dRep=+5.9e-10) | acc=1.000 | tau=3.48
+L=10 Lz=32 (N= 6400) | del=+1.015e-03+/-1.55e-04 ( 6.5s) | chi=0.2605+/-0.0007 | blk=+1.04e-04+/-1.25e-04 | RR(eta1)JK=9.268e-07+/-1.76e-07 (dRep=+9.2e-11) | RR(eta*)JK=1.410e-06+/-5.61e-07 (dRep=+9.5e-10) | acc=1.000 | tau=3.48
+
+=== Part 4: Fresh Independent-Seed Strict Q=0 Production Audit (Lz = 16, 40 replicas) ===
+L= 6 Lz=16 (N= 1152) | del=+8.266e-04+/-1.29e-04 ( 6.4s) | chi=0.2478+/-0.0004 | blk=+2.01e-04+/-1.17e-04 | RR(eta1)JK=7.241e-07+/-1.46e-07 (dRep=+5.8e-12) | RR(eta*)JK=8.356e-07+/-4.70e-07 (dRep=+6.0e-11) | acc=0.998 | tau=1.71
+L= 8 Lz=16 (N= 2048) | del=+1.165e-03+/-1.46e-04 ( 8.0s) | chi=0.2589+/-0.0006 | blk=-9.91e-05+/-1.24e-04 | RR(eta1)JK=1.097e-06+/-1.65e-07 (dRep=+2.3e-11) | RR(eta*)JK=1.960e-06+/-5.28e-07 (dRep=+2.4e-10) | acc=0.998 | tau=3.25
+L=10 Lz=16 (N= 3200) | del=+9.845e-04+/-1.38e-04 ( 7.1s) | chi=0.2612+/-0.0005 | blk=+5.45e-05+/-9.87e-05 | RR(eta1)JK=8.911e-07+/-1.55e-07 (dRep=+1.9e-11) | RR(eta*)JK=1.289e-06+/-4.96e-07 (dRep=+1.9e-10) | acc=0.999 | tau=3.48
+L=12 Lz=16 (N= 4608) | del=+1.126e-03+/-1.02e-04 (11.1s) | chi=0.2623+/-0.0006 | blk=-1.31e-04+/-8.66e-05 | RR(eta1)JK=1.051e-06+/-1.15e-07 (dRep=+1.3e-11) | RR(eta*)JK=1.796e-06+/-3.69e-07 (dRep=+1.3e-10) | acc=0.999 | tau=3.64
+L=16 Lz=16 (N= 8192) | del=+1.201e-03+/-8.30e-05 (14.5s) | chi=0.2635+/-0.0006 | blk=-8.11e-05+/-6.43e-05 | RR(eta1)JK=1.133e-06+/-9.38e-08 (dRep=+3.3e-11) | RR(eta*)JK=2.047e-06+/-3.00e-07 (dRep=+3.4e-10) | acc=0.999 | tau=3.61
+L=20 Lz=16 (N=12800) | del=+1.234e-03+/-7.82e-05 (15.8s) | chi=0.2638+/-0.0008 | blk=+1.18e-05+/-6.30e-05 | RR(eta1)JK=1.172e-06+/-8.83e-08 (dRep=+4.7e-11) | RR(eta*)JK=2.173e-06+/-2.81e-07 (dRep=+4.6e-10) | acc=0.999 | tau=3.49
+L=24 Lz=16 (N=18432) | del=+1.120e-03+/-7.15e-05 (15.7s) | chi=0.2645+/-0.0008 | blk=+9.87e-05+/-6.24e-05 | RR(eta1)JK=1.041e-06+/-8.10e-08 (dRep=+1.3e-10) | RR(eta*)JK=1.750e-06+/-2.61e-07 (dRep=+1.4e-09) | acc=0.999 | tau=3.53
+
+=== Strict Q=0 Plateau Statistical Tests (L = 10, 12, 16, 20, 24; 5 independent runs) ===
+  Constant plateau delta_hk = 1.1564e-03 +/- 3.9123e-05 (29.6 sigma) | chi2/dof = 3.18/4
+  Pooled chi_hk = 0.2626 +/- 0.0003 | Pooled bulk ctrl = -3.26e-06 +/- 3.18e-05
+  Linear 1/L fit: delta(inf) = 1.2669e-03 +/- 1.3233e-04 (9.6 sigma) | slope c1 = -1.865e-03 +/- 2.134e-03 (-0.87 sigma from 0)
+  Direct RR(eta1=-0.0015) plateau dW >= 1.0837e-06 +/- 4.4227e-08 (24.5 sigma)
+  Direct RR(eta*=-0.0048) plateau dW >= 1.8930e-06 +/- 1.4160e-07 (13.4 sigma) | chi2/dof = 3.11/4

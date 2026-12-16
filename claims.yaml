@@ -1,0 +1,206 @@
+# Machine-Readable Scientific Claims & Provenance Specification
+# Read AGENTS.md for the Source-of-Truth Hierarchy.
+
+artifact:
+  id: "M2026G"
+  title: "Evidence for Strictly Higher Residual Entropy in Hexagonal than Cubic Ice and Certified Deterministic Bounds"
+  version: "1.0.0"
+  authors:
+    - "Masakazu Matsumoto"
+  preprint_url: "https://chemrxiv.org/doi/full/10.26434/chemrxiv.15013629/v1"
+  repository_url: "https://github.com/vitroid/M2026G"
+  dependencies:
+    - name: "mathlib4"
+      repository: "https://github.com/leanprover-community/mathlib4"
+      pinned_tag: "v4.36.0"
+      pinned_commit: "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
+
+assumptions:
+  - id: A1
+    statement: "All valid Bernal-Fowler 2-in/2-out proton configurations on 4-regular Ice Ih (lonsdaleite, ABAB...) and Ice Ic (diamond, ABCABC...) oxygen lattices are strictly energetically degenerate."
+    scope: "Entire study (Sections 1-6; Theorems 1-3 and 28th-order Nagle series)."
+  - id: A2
+    statement: "On periodic Lx x Ly honeycomb bilayer cross-sections (A = Lx*Ly even, Lx,Ly >= 2), the zero-flux block M_A^(0) (Q = sum sigma_r = 0) of the bilayer transfer matrix is irreducible and attains the global spectral radius and operator 2-norm."
+    scope: "Theorem 1 and Lemma 1 Eq. (2); directly verified on exact transfer matrices for A <= 24. NOT required by Theorem 2 (which operates on the full 2^A x 2^A matrix M_A)."
+  - id: A3
+    statement: "The 3D thermodynamic-limit bulk residual entropy density of Ice Ih and Ice Ic is independent of boundary conditions, so periodic-tube limits lim_{Lx,Ly->inf} W(Lx*Ly) coincide with bulk entropies."
+    scope: "Thermodynamic-limit step in Theorems 1 and 2."
+  - id: A4
+    statement: "Extrapolating Theorem 1's finite-tube MC lower bound W_Ih(A) - W_Ic(A) >= (1.89 +/- 0.14)e-6 (measured across A = 100..576) to the A -> inf bulk limit relies on persistence of the observed non-decaying plateau (or weak monotonicity of the gap with A)."
+    scope: "Thermodynamic-limit physical interpretation of Theorem 1 MC evaluation."
+  - id: A5
+    statement: "Extrapolating the 28th-order Nagle dual series beyond t^28 relies on the 3D Debye-Huckel Coulomb-phase singularity (1 - t^2)^(3/2) (a_{2m} ~ C * m^(-5/2)) at t = 1."
+    scope: "Section 4 asymptotic tail range (2.8-4.1)e-6; not used in Theorems 1-3."
+
+models:
+  - id: "M1_twin_boundary_witness"
+    description: "Four-spin D3-symmetrized, arrow-reversal-even, P-odd hockey-stick observable o_hk evaluated via strict Q=0 Barkema-Newman loop MC on periodic twin-boundary Ice Ic crystals (Lz = 16, 40 independent replicas per size)."
+    provenance: "chosen_in_regime"
+    caveat: "Witness o_hk and tilt eta1 = -0.0015 were chosen on exact 4x5 transfer matrices prior to MC; tilt eta* = -0.0048 was pre-fixed from an earlier preliminary unrestricted run prior to the strict Q=0 out-of-sample audit. Loop updates reject only delta_Q != 0 moves (exact detailed balance in Q=0; ergodicity cross-checked against full-Q post-selection at L = 6, 8, 10)."
+    parameters:
+      S_hk: "[(0,0), (0,1), (0,2), (1,0)]"
+      eta1: -0.0015
+      eta_star: -0.0048
+      Lz_production: 16
+      n_replicas: 40
+      W_min_conversion: 1.5045434938
+  - id: "M2_nagle_dual_series_28"
+    description: "Exact rational Ursell linked-cluster expansion of (1/N) ln Z_G(t) through 28th order (t^28) on infinite Ice Ih and Ice Ic crystals (1.77e10 connected Eulerian subgraphs)."
+    provenance: "literature"
+    caveat: "Uses exact Nagle (1966) weights w(0)=1, w(2)=1/3, w(4)=1. Truncated partial sums at t=1 are not converged due to the (1-t^2)^(3/2) singularity; Delta C_m still oscillates in sign at 2m = 28."
+    parameters:
+      max_order: 28
+      w0: 1.0
+      w2: 0.3333333333333333
+      w4: 1.0
+  - id: "M3_rosette_ext_schur_dual"
+    description: "3D-to-2D Schur-potential reduction + 2D conditional-entropy convex dual on the 24-edge, 6-T-site D3 x Z2 RosetteExt bilayer patch (400,242 valid configurations, 33,415 orbits)."
+    provenance: "fitted"
+    caveat: "Schur couplings (J1, J2, J3, K4), conditional logits, and pure-translation shift potentials were optimized via alternating Blahut-Arimoto / L-BFGS. Mathematical validity does NOT depend on the optimizer: every valid certificate yields a rigorous upper bound, verified exhaustively in zero-float 100-bit integer interval arithmetic."
+    parameters:
+      patch_states: 400242
+      patch_orbits: 33415
+      alpha_blend: 0.75
+      J1: -0.025122459903487528
+      J2: -0.0029934908898517293
+      J3: -0.0012313710934891121
+      K4: -0.00017050206631648887
+      interval_bits: 100
+  - id: "M4_open_tube_nagle_cw"
+    description: "Open-boundary Nagle-dual single-bilayer transfer matrix D_open(Lx, Ly) on even-parity sector (dim 2^(A-1)) with Collatz-Wielandt min-ratio lower bounds up to 5x6 (A = 30, dim = 536,870,912)."
+    provenance: "literature"
+    caveat: "Every operation in D_open * v is addition/multiplication of strictly non-negative numbers (zero cancellation; Higham forward-error depth K < 1,300 => relative error < 3.0e-13). Protected by downward safety factor (1 - 1e-11) and strict downward floor rounding to 10 decimal places."
+    parameters:
+      max_Lx: 5
+      max_Ly: 6
+      max_area: 30
+      even_dim_5x6: 536870912
+      forward_error_safety_factor: 1.0e-11
+
+claims:
+  - id: C1
+    title: "Strict Q=0 Spatial-Inversion Asymmetry Plateau & Direct Non-Perturbative MC Lower Bound (Theorem 1)"
+    statement: "In the strict Q=0 sector across periodic Ice Ic twin-boundary tubes of cross-section L=10..24 (A=100..576, N <= 18,432), the pre-fixed 4-spin witness o_hk exhibits a flat non-decaying asymmetry plateau delta_hk = +(1.156 +/- 0.039)e-3 (+29.6 sigma, chi2/dof = 3.18/4) and a direct non-perturbative Rayleigh-Ritz jackknife lower bound ln(W_Ih(A)/W_Ic(A)) >= (1.256 +/- 0.094)e-6, or W_Ih(A) - W_Ic(A) >= +(1.89 +/- 0.14)e-6 (+13.4 sigma) using certified W_Ic >= 1.5045434938, with Lz convergence verified across Lz = 8..32, ergodicity cross-checked against full-Q post-selection, and Jensen bias < 1.4e-9."
+    verification_test: "tests/test_claims.py::TestPaperClaims::test_C1_theorem1_q0_audit_and_sync"
+    manuscript_ref: "Section 3, Theorem 1, Table 1, Fig. 1"
+    expected_invariants:
+      - metric: "pooled_delta_hk_L10_24"
+        value: 1.1564e-3
+        tolerance: 1.0e-6
+        units: "dimensionless"
+      - metric: "pooled_delta_hk_se"
+        value: 3.9123e-5
+        tolerance: 1.0e-7
+        units: "dimensionless"
+      - metric: "pooled_RR_eta_star_dW_certified_Wmin"
+        value: 1.8893e-6
+        tolerance: 1.0e-8
+        units: "entropy factor W"
+      - metric: "exact_3x4_TM_Lz16_rel_err"
+        value: 5.232e-9
+        tolerance: 1.0e-10
+        units: "dimensionless"
+      - metric: "max_jensen_bias_eta_star"
+        value: 1.4e-9
+        tolerance: 5.0e-10
+        units: "entropy factor W"
+
+  - id: C2
+    title: "Exact 28th-Order Nagle Dual Series Splitting and Tail Range"
+    statement: "Ice Ih and Ice Ic have identical rational Nagle dual series coefficients through t^14 (u_6..u_14 = 2, 3, 24, 165, 870), first diverge at t^16 with Delta u_16 = +192 (Delta W = +6.724e-6), reach partial sum Delta W(t^28) = +4.132e-6, and support a Coulomb-phase tail-extrapolation range Delta W_series ~ (2.8-4.1)e-6."
+    verification_test: "tests/test_claims.py::TestPaperClaims::test_C2_nagle_series_28_exact_arithmetic"
+    manuscript_ref: "Section 4, Table 2, Fig. 2"
+    expected_invariants:
+      - metric: "delta_u16_exact"
+        value: 192.0
+        tolerance: 0.0
+        units: "rational integer"
+      - metric: "cumul_dW_t16"
+        value: 6.724e-6
+        tolerance: 2.0e-9
+        units: "entropy factor W"
+      - metric: "cumul_dW_t28"
+        value: 4.132e-6
+        tolerance: 2.0e-9
+        units: "entropy factor W"
+
+  - id: C3
+    title: "Deterministic Zero-Float Interval-Certified Upper Bound (Theorem 2)"
+    statement: "By 3D-to-2D Schur reduction and conditional-entropy convex duality on the 400,242-state RosetteExt bilayer patch, verified exhaustively in zero-float 100-bit directed-rounding integer interval arithmetic, 2 ln W_Ic <= 2 ln W_Ih <= 0.840798534039782670 and W_Ic <= W_Ih <= 1.5225693461 (strict ceiling from unrounded 1.522569346000588)."
+    verification_test: "tests/test_claims.py::TestPaperClaims::test_C3_theorem2_interval_certificate"
+    manuscript_ref: "Section 5.2, Theorem 2, Eq. (12), Table 3"
+    expected_invariants:
+      - metric: "rigorous_2lnW_upper"
+        value: 0.84079853403978267
+        tolerance: 1.0e-15
+        units: "nat"
+      - metric: "rigorous_W_upper_ceil10"
+        value: 1.5225693461
+        tolerance: 0.0
+        units: "entropy factor W"
+
+  - id: C4
+    title: "Deterministic Open-Tube Lower Bounds and -51.1% Bracket Compression (Theorem 3)"
+    statement: "Open-tube Nagle-dual Collatz-Wielandt certification up to 5x6 (A=30, dim 536,870,912) with Higham (1 - 1e-11) safety factor and strict floor rounding certifies W_Ih >= 1.5045724212 and W_Ic >= 1.5045434938, reducing the certified Ice Ih bracket width from 0.036836 (Chen & Ran 2026) to 0.017997 (-51.1%)."
+    verification_test: "tests/test_claims.py::TestPaperClaims::test_C4_theorem3_lower_bounds_and_bracket"
+    manuscript_ref: "Section 5.3, Theorem 3, Table 3, Fig. 3"
+    expected_invariants:
+      - metric: "W_Ih_lower_5x6_floor10"
+        value: 1.5045724212
+        tolerance: 0.0
+        units: "entropy factor W"
+      - metric: "W_Ic_lower_5x6_floor10"
+        value: 1.5045434938
+        tolerance: 0.0
+        units: "entropy factor W"
+      - metric: "bracket_width_Ih"
+        value: 0.0179969249
+        tolerance: 1.0e-9
+        units: "entropy factor W"
+      - metric: "bracket_reduction_pct"
+        value: 51.143
+        tolerance: 0.1
+        units: "percent"
+
+  - id: C5
+    title: "Lean 4 Machine-Checked Abstract Algebraic & Variational Lemmas"
+    statement: "All 20 headline abstract finite-dimensional algebraic, spectral, and variational lemmas for Lemma 1 and Theorems 1-3 are formalized in lean/IceEntropy/Theorem{1,2,3}.lean (Lean v4.36.0 + Mathlib) with zero sorry placeholders and relying solely on Lean's three standard axioms [propext, Classical.choice, Quot.sound]."
+    verification_test: "tests/test_claims.py::TestPaperClaims::test_C5_lean_zero_sorry_and_axioms"
+    manuscript_ref: "Section 6, Table 4"
+    expected_invariants:
+      - metric: "lean_headline_theorems"
+        value: 20.0
+        tolerance: 0.0
+        units: "count"
+      - metric: "lean_sorry_count"
+        value: 0.0
+        tolerance: 0.0
+        units: "count"
+
+  - id: C6
+    title: "Code, Log, Certificate, and Bilingual Manuscript Synchronization"
+    statement: "All headline bounds, MC audit metrics, and series values are synchronized without drift across claims.yaml, archived logs, paper/M2026G_chemrxiv.tex, paper/M2026G_ja.tex, README.md, THEOREM1_NOTE.md, and THEOREM2_NOTE.md."
+    verification_test: "tests/test_claims.py::TestPaperClaims::test_C6_code_docs_manuscript_sync"
+    manuscript_ref: "paper/M2026G_chemrxiv.tex & paper/M2026G_ja.tex (all tables & macros)"
+    expected_invariants:
+      - metric: "synchronized_manuscript_count"
+        value: 2.0
+        tolerance: 0.0
+        units: "files"
+
+non_claims:
+  - id: NC1
+    statement: "This work does NOT provide a purely analytic, zero-MC proof that S_Ih > S_Ic in the A -> inf 3D thermodynamic limit."
+    rationale: "Theorem 1 is mathematically exact for every finite cross-section A, but verifying liminf_{A->inf} delta_hk(A) > 0 relies on strict Q=0 MC evidence up to L=24 (N=18,432). A zero-MC analytic proof remains an open problem."
+  - id: NC2
+    statement: "The separation W_Ih^open(5x6) - W_Ic^open(5x6) ~ 2.9e-5 in Theorem 3 is NOT a deterministic proof of bulk W_Ih > W_Ic."
+    rationale: "Open-tube lower bounds include finite-width open-boundary surface effects on tube sides; the certified bulk bracket width 0.017997 still encompasses both polytypes."
+  - id: NC3
+    statement: "The Lean 4 formalization does NOT formally verify lattice incidence geometry, 3D thermodynamic limits, numerical certificates, or Monte Carlo simulations."
+    rationale: "Lean 4 machine-checks the 20 abstract finite-dimensional algebraic/spectral/variational lemmas, taking lattice identities (M_A^T = P M_A P, open-tube embedding, torus-summed Phi == 0) as hypotheses. Numerical certification is performed by scripts/verify_theorem2b_interval.py and C++ Collatz-Wielandt engines."
+  - id: NC4
+    statement: "The 28th-order Nagle series tail extrapolation (2.8-4.1)e-6 is NOT a rigorous bound or proof."
+    rationale: "t = 1 lies on the Coulomb-phase singularity (1-t^2)^(3/2), where Delta C_m still oscillates in sign at 2m = 28; the extrapolated range is corroborative only."
+  - id: NC5
+    statement: "This work does NOT claim energetic preference or proton-ordering transition temperatures (e.g., Ice XI) in real water ice."
+    rationale: "All results govern the strictly degenerate Bernal-Fowler 2-in/2-out configurational model."

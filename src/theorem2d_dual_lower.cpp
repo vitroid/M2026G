@@ -314,7 +314,9 @@ static void solve_open_tube(int Lx, int Ly) {
         for (int m = 0; m < S; ++m) v[m] = Dv[m] / nrm;
         if (mx - mn < 1e-13 * mx) break;
     }
-    double W_Ic_lb = 1.5 * pow(cw_lo_Ic, 1.0 / (2.0 * A));
+    // Apply Higham non-negative forward-error safety factor (1 - 1e-11) and strict downward floor!
+    double W_Ic_lb_raw = 1.5 * pow(cw_lo_Ic * (1.0 - 1e-11), 1.0 / (2.0 * A));
+    double W_Ic_lb = floor(W_Ic_lb_raw * 1e10) / 1e10;
 
     // 2. Ice Ih: (D^T D) * v = sigma_1^2 * v, where D^T = P_open * D * P_open!
     for (int m = 0; m < S; ++m) v[m] = ((__builtin_popcount(m) & 1) == 0) ? 1.0 : 0.0;
@@ -339,15 +341,16 @@ static void solve_open_tube(int Lx, int Ly) {
         for (int m = 0; m < S; ++m) v[m] = DTDv[m] / nrm;
         if (mx - mn < 1e-13 * mx) break;
     }
-    double W_Ih_lb = 1.5 * pow(cw_lo_Ih, 1.0 / (4.0 * A));
+    double W_Ih_lb_raw = 1.5 * pow(cw_lo_Ih * (1.0 - 1e-11), 1.0 / (4.0 * A));
+    double W_Ih_lb = floor(W_Ih_lb_raw * 1e10) / 1e10;
 
     double dt = omp_get_wtime() - t0;
-    printf("Open Tube %dx%d (A=%2d, dim=%7d) | CERTIFIED LOWER BOUNDS:\n"
-           "  W_Ic >= %.10f  (CW bracket: [%.10f, %.10f])\n"
-           "  W_Ih >= %.10f  (CW bracket: [%.10f, %.10f])  [%.2fs]\n\n",
+    printf("Open Tube %dx%d (A=%2d, dim=%7d) | CERTIFIED LOWER BOUNDS (floor-rounded, 1-1e-11 safety):\n"
+           "  W_Ic >= %.10f  (unrounded %.12f, CW hi: %.10f)\n"
+           "  W_Ih >= %.10f  (unrounded %.12f, CW hi: %.10f)  [%.2fs]\n\n",
            Lx, Ly, A, S / 2,
-           W_Ic_lb, W_Ic_lb, 1.5 * pow(cw_hi_Ic, 1.0 / (2.0 * A)),
-           W_Ih_lb, W_Ih_lb, 1.5 * pow(cw_hi_Ih, 1.0 / (4.0 * A)), dt);
+           W_Ic_lb, W_Ic_lb_raw, 1.5 * pow(cw_hi_Ic, 1.0 / (2.0 * A)),
+           W_Ih_lb, W_Ih_lb_raw, 1.5 * pow(cw_hi_Ih, 1.0 / (4.0 * A)), dt);
     fflush(stdout);
 }
 

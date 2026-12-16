@@ -1,0 +1,581 @@
+\documentclass[11pt,a4paper]{ltjsarticle}
+
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,multirow}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{authblk}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black
+}
+
+% --- 定理環境（日本語表記・カウンタ独立） ---
+\newtheorem{theorem}{定理}
+\newtheorem{lemma}{補題}
+\newtheorem{corollary}{系}
+\newtheorem{proposition}{命題}
+\theoremstyle{remark}
+\newtheorem{remark}{注記}
+\renewcommand{\proofname}{\textbf{証明}}
+
+% --- 最新記録の一括管理マクロ ---
+% 上界：ゼロ浮動小数点 100 ビット有向丸め区間算術による厳密切り上げ（非丸め上端: 1.522569346000588）
+% 下界：(1 - 1e-11) 前方誤差安全係数＋厳密切り捨て（floor）
+\newcommand{\WupBest}{1.5225693461}
+\newcommand{\WupBestShort}{1.522570}
+\newcommand{\WupCertLog}{0.840798534039782670}
+\newcommand{\WloIhBest}{1.5045724212}
+\newcommand{\WloIhBestShort}{1.504572}
+\newcommand{\WloIcBest}{1.5045434938}
+\newcommand{\WloIcBestShort}{1.504543}
+\newcommand{\WloTubeLabel}{5\times 6}
+\newcommand{\WloTubeArea}{30}
+\newcommand{\BracketWidthIh}{0.017997}
+\newcommand{\BracketPct}{51.1\%}
+
+\title{\textbf{六方晶氷が立方晶氷より厳密に高い残余エントロピーを持つ証拠と計算機認証付き決定的上下界}}
+
+\author[1]{松本 正和\thanks{Email: \texttt{vitroid@gmail.com}}}
+\affil[1]{岡山大学 異分野基礎科学研究所（〒700-8530 岡山市北区津島中3-1-1）}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+六方晶氷（氷~I$_{\mathrm{h}}$）の陽子残余エントロピーが立方晶氷（氷~I$_{\mathrm{c}}$）より厳密に大きいか（$S_{\mathrm{I_h}} > S_{\mathrm{I_c}}$）は未解決である。最近のテンソルネットワーク計算（\textit{arXiv:2511.22477}）は等号を主張した一方、後続の厳密研究（\textit{arXiv:2608.07613}）は $S_{\mathrm{I_h}} \ge S_{\mathrm{I_c}}$ と厳密区間 $W \in [1.503360,\, 1.540196]$ を証明した。本研究では両多形に共通するハニカム二層転送演算子を用い、2 つの課題に取り組む。第一に、$\ln(W_{\mathrm{I_h}}/W_{\mathrm{I_c}})$ を立方晶双晶境界の空間反転非対称性で下から押さえる有限断面厳密変分不等式（定理~1）を証明する。事前固定した 4 スピン観測量の厳密ゼロフラックス（$Q=0$）モンテカルロ評価（$N \le 18{,}432$）は非減衰プラトー（断面 $A = 100\text{--}576$ 統合 $+29.6\sigma$）と直接非摂動下界 $W_{\mathrm{I_h}}(A) - W_{\mathrm{I_c}}(A) \ge (1.89 \pm 0.14)\times 10^{-6}$（$+13.4\sigma$）を与え、厳密 28 次 Nagle 級数（外挿範囲 $(2.8\text{--}4.1)\times 10^{-6}$）とも整合する。第二に、MC を一切用いない熱力学極限の決定的上下界を証明する。ゼロ浮動小数点 100 ビット区間算術で認証した二層 Schur ポテンシャル凸双対により $W_{\mathrm{I_c}} \le W_{\mathrm{I_h}} \le \WupBest$（定理~2）、$\WloTubeLabel$ 開放双対チューブの Collatz--Wielandt 認証により $W_{\mathrm{I_h}} \ge \WloIhBest$, $W_{\mathrm{I_c}} \ge \WloIcBest$（定理~3）を得て、厳密区間幅を \BracketPct{} 圧縮し $\BracketWidthIh$ とした。
+\end{abstract}
+
+\noindent\textbf{キーワード：} 水氷；残余エントロピー；六方晶氷・立方晶氷；転送演算子；変分下界；計算機援用証明
+
+% ============================================================================
+\section{はじめに}
+% ============================================================================
+
+四面体配位をとる水氷の絶対零度極限における陽子配置無秩序は、統計力学と物理化学の古典的問題である。1930 年代に Giauque と Ashley~\cite{GiauqueAshley1933} および Giauque と Stout~\cite{GiauqueStout1936} が $15\;\mathrm{K}$ までの低温比熱測定から氷に $0.82 \pm 0.05\;\mathrm{cal/(mol\cdot K)}$ の有限な残余エントロピーを発見し、Pauling~\cite{Pauling1935} は Bernal--Fowler のアイスルール~\cite{BernalFowler1933}（次数 4 の格子上の 2-in/2-out 向き付け）のもとで平均場近似 $W \equiv \lim_{N\to\infty} Z_N^{1/N} \approx 3/2$（$S/k_B = \ln W$、約 $0.806\;\mathrm{cal/(mol\cdot K)}$）によりこれを説明した。2 次元正方格子氷では Lieb~\cite{Lieb1967} が Bethe 仮設によって厳密解 $W_{\mathrm{2D}} = (4/3)^{3/2} = 1.5396007178\dots$ を得た一方、3 次元の氷~I 多形――六方晶氷（氷~I$_{\mathrm{h}}$、ロンズデーライト格子、\texttt{ABAB...} 二層積層）および立方晶氷（氷~I$_{\mathrm{c}}$、ダイヤモンド格子、\texttt{ABCABC...} 積層）――には閉じた厳密解が知られていない。
+
+実在の氷では配向依存の微小なエネルギー分裂~\cite{Singer2005} により、KOH ドープ下では $T_c \approx 72\;\mathrm{K}$ で氷~XI へ陽子秩序転移する~\cite{TajimaMatsuoSuga1982}。しかしバルクの純粋な氷では、アイスルール制約下の長距離静電相殺によって配置間のエネルギー幅が $\sim 0.1\text{--}1\;\mathrm{kJ/mol}$ まで圧縮され~\cite{MatsumotoYagasakiTanaka2021}、さらに欠陥媒介の陽子再配向が $100\text{--}110\;\mathrm{K} > T_c$ で速度論的に凍結するため、厳密縮退 Bernal--Fowler 模型が忠実な基準模型となる。
+
+以来 90 年にわたり解析・計算の両面から研究が進められた。解析・組合せ論の系譜では、Onsager と Dupuis~\cite{OnsagerDupuis1960,OnsagerDupuis1962} が Pauling の $3/2$ が厳密な下界であることを証明して二層転送演算子による積層解析を切り拓き、DiMarzio と Stillinger~\cite{DiMarzioStillinger1964} が行列クラスター近似を、Nagle~\cite{Nagle1966} が全項正値の厳密ループガス双対性と 14 次級数展開（$W \approx 1.50685(15)$）を確立した。計算面ではマルチカノニカル MC~\cite{BergMugurumaOkamoto2007}、熱力学積分 MC~\cite{HerreroRamirez2013,HerreroRamirez2014,Kolafa2014}、3 次元 PEPS テンソルネットワーク~\cite{Vanderstraeten2018}、有限断面転送行列計算~\cite{LiCenWangYang2024} がバルク値を $W_{\mathrm{3D}} \approx 1.50747$ へ収束させた。それでもなお、次の 2 つの本質的課題が未解決であった。
+\begin{enumerate}
+  \item \textbf{多形間の厳密不等号（$S_{\mathrm{I_h}} > S_{\mathrm{I_c}}$ か $S_{\mathrm{I_h}} = S_{\mathrm{I_c}}$ か）：} Onsager と Dupuis~\cite{OnsagerDupuis1960,OnsagerDupuis1962}、そして任意の一様レジストリ積層に対して厳密証明を与えた Chen と Ran~\cite{ChenRan2026} により $W_{\mathrm{I_h}} \ge W_{\text{polytype}} \ge W_{\mathrm{I_c}}$ は確立されている。しかし差は $O(10^{-6})$ であり、個別バルク値の引き算では統計誤差に埋もれる。最近 Xu, Lin, Zhang~\cite{XuLinZhang2025} は split-CTMRG 計算に基づき転送演算子が熱力学極限で実質的に正規になるとして $S_{\mathrm{I_h}} = S_{\mathrm{I_c}}$ を主張した一方、Chen と Ran~\cite{ChenRan2026} は厳密不等号 $S_{\mathrm{I_h}} > S_{\mathrm{I_c}}$ を未解決問題と明記した。
+  \item \textbf{MC ゼロの厳密上下界の引き締め：} 既報で最も狭い MC ゼロの厳密区間は $W \in [1.503360,\, 1.540196]$（幅 $0.036836$）~\cite{ChenRan2026} に留まり、上界は真値より $+0.0327$ 緩かった（3 次元氷が 3 軸の反射正値性を欠くため：氷~I$_{\mathrm{h}}$ は $c$ 軸のみ、氷~I$_{\mathrm{c}}$ は 0 軸）。
+\end{enumerate}
+
+本研究では、統計的証拠と決定的証明の境界を明確に分けた 2 つの相補的枠組みで両課題に取り組む。
+\begin{itemize}
+  \item \textbf{定理~\ref{thm:1}（空間反転非対称性による $S_{\mathrm{I_h}} - S_{\mathrm{I_c}}$ の直接変分下界）＋厳密 $Q=0$ MC 評価：} 任意の有限断面のゼロフラックスセクターで成立する厳密変分下界を証明し、単一の事前固定 4 スピン証人 $o_{\mathrm{hk}}$ を $N=18{,}432$ 分子まで厳密 $Q=0$ MC 評価して非減衰プラトー（統合 $+29.6\sigma$；$L=24$ 単独 $+15.7\sigma$）を得るとともに、28 次 Nagle 級数とも整合することを示す。
+  \item \textbf{定理~\ref{thm:2}・\ref{thm:3}（計算機援用の決定的厳密上下界）：} 上界側では二層 Schur ポテンシャル＋2 次元条件付きエントロピー凸双対（定理~\ref{thm:2}）をゼロ浮動小数点 100 ビット整数区間算術で網羅認証し、下界側では開放双対チューブ Collatz--Wielandt 認証と IEEE-754 前方誤差解析・厳密切り捨て（定理~\ref{thm:3}）を組み合わせ、厳密区間幅を \BracketPct{} 圧縮して $[\WloIhBestShort,\, \WupBestShort]$（氷~I$_{\mathrm{h}}$）および $[\WloIcBestShort,\, \WupBestShort]$（氷~I$_{\mathrm{c}}$）を得る。
+\end{itemize}
+
+% ============================================================================
+\section{共通ハニカム二層転送演算子と Nagle 双対性}
+% ============================================================================
+
+氷~I$_{\mathrm{h}}$ と氷~I$_{\mathrm{c}}$ は、どちらも六方晶 $[0001]$ 軸（立方晶の $[111]$ 軸）に沿って同一の 2 次元ハニカム二層を積層した構造である。2 次元三角格子上に $L_x \times L_y$ 周期境界条件を課し、単位胞数（層間垂直ボンド数）を $A = L_x L_y$（偶数）とおく。1 二層あたり底面酸素 $B(r)$ が $A$ 個、上面酸素 $T(r)$ が $A$ 個（計 $2A$ 分子）、層内ハニカム結合が $3A$ 本あり、隣接二層とは垂直スピン $\sigma_{\mathrm{bot}}, \sigma_{\mathrm{top}} \in \{\pm 1\}^A$ で繋がる。
+
+単一二層の $2^A \times 2^A$ 転送行列 $M_A$ の要素 $(M_A)_{\sigma_{\mathrm{bot}}, \sigma_{\mathrm{top}}}$ を、底面垂直スピン $\sigma_{\mathrm{bot}}$ と上面垂直スピン $\sigma_{\mathrm{top}}$ を 2-in/2-out アイスルールを満たしつつ繋ぐ層内配置の個数と定義する。発散ゼロ制約により正味フラックス $Q(\sigma) = \sum_{r=1}^A \sigma_r$ は保存され、$M_A$ はフラックスセクターごとにブロック対角化する（$M_A = \bigoplus_Q M_A^{(Q)}$、かつ $P$ は各 $Q$ を保存する）。
+
+\begin{lemma}[空間反転随伴恒等式]
+\label{lem:inv}
+2 次元空間反転 $r = (x,y) \mapsto (-x,-y) \pmod{(L_x,L_y)}$ が垂直スピン配置に誘導するユニタリ対合を $P$（$P = P^\top = P^{-1}$）とする。このとき $M_A$ は全要素非負であり、任意の $\sigma \in \{\pm 1\}^A$ に対して対角成分 $(M_A)_{\sigma,\sigma} \ge 2^{\gcd(L_x,L_y)} \ge 2$ を満たし、全空間および各フラックスブロック $M_A^{(Q)}$ 上で恒等的に次式を満たす：
+\begin{equation}
+  M_A^\top = P M_A P.
+  \label{eq:MT_PMP}
+\end{equation}
+したがって既約な任意のブロック $M_A^{(Q)}$（特に次元 $\binom{A}{A/2}$ のゼロフラックスセクター $Q=0$）は原始的（primitive）であり、その Perron--Frobenius スペクトル半径を $\rho_A^{(Q)} = \rho(M_A^{(Q)})$、正規化右固有ベクトルを $M_A^{(Q)} |v_R\rangle = \rho_A^{(Q)} |v_R\rangle$（$\|v_R\|_2 = 1$, $v_R > 0$）とおくと、左固有ベクトルは $|v_L\rangle = P |v_R\rangle$ である。$Q=0$ セクターの支配性の標準仮定（$A \le 24$ の全厳密転送行列で直接確認済み）のもとで、準 1 次元周期チューブの残余エントロピー因子は次式で与えられる：
+\begin{equation}
+  W_{\mathrm{I_c}}(A) = \rho(M_A^{(0)})^{1/(2A)}, \qquad
+  W_{\mathrm{I_h}}(A) = \lambda_{\max}\!\big((M_A^{(0)})^\top M_A^{(0)}\big)^{1/(4A)} = \|M_A^{(0)}\|_2^{1/(2A)}.
+  \label{eq:WIh_WIc}
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+単一二層では底面 $B(r)$ が上面 $T(r)$（辺 $e_0(r)$）、$T(r-e_1)$（辺 $e_1(r)$）、$T(r-e_2)$（辺 $e_2(r)$）に結合し、上面 $T(r)$ が底面 $B(r), B(r+e_1), B(r+e_2)$ に結合する。上下層を入れ替えると相対変位ベクトルが反転する（$-e_1,-e_2 \leftrightarrow +e_1,+e_2$）が、これは 2 次元空間反転 $P$ によって全頂点の 2-in/2-out 制約を保ったまま厳密に打ち消される。よって $(M_A)_{\sigma_{\mathrm{top}},\sigma_{\mathrm{bot}}} = (M_A)_{P\sigma_{\mathrm{bot}},P\sigma_{\mathrm{top}}}$ となり式~\eqref{eq:MT_PMP} が従う。
+
+対角正値性については、任意の $\sigma \in \{\pm 1\}^A$ に対し $\sigma_{\mathrm{top}}=\sigma_{\mathrm{bot}}=\sigma$ とし、各層内辺 $e_0(r)$ を $\sigma_r$ と同じ向き（$\sigma_r=+1$ なら $B(r)\to T(r)$、$\sigma_r=-1$ なら逆向き）に置くと、すべての $B(r)$・$T(r)$ でちょうど 1-in/1-out が満たされる。残る辺集合 $\{e_1(r), e_2(r)\}$ は $e_1-e_2$ 方向の互いに素な $\gcd(L_x,L_y)$ 本の 1 次元閉路（2 正則グラフ）に分解するため、各閉路の向きを 2 通り独立に選ぶだけで残りの 1-in/1-out が満たされ、$(M_A)_{\sigma,\sigma} \ge 2^{\gcd(L_x,L_y)} \ge 2 > 0$ が厳密に成り立つ。全対角成分の正値性により非周期性が保証されるため、既約なブロックは自動的に原始的である。なお、一般の $A$ に対する $Q=0$ ブロックの既約性と大域支配性は本論文では証明せず（$A \le 24$ で直接確認済みであり、定理~\ref{thm:1} での標準仮定として扱う；定理~\ref{thm:2} は全行列 $M_A$ 上で直接証明されるためこれらの仮定を要しない）。周期立方晶積層は $M_A$ の反復、周期六方晶積層は $M_A$ と $P M_A P = M_A^\top$ の交互積層で式~\eqref{eq:WIh_WIc} を与える。
+\end{proof}
+
+独立して、任意の 4 正則グラフ $G=(V,E)$（$|V|=N$）上では、Nagle の全項正値 Euler ループガス双対性~\cite{Nagle1966} が厳密に成り立つ：
+\begin{equation}
+  Z_{\mathrm{Ice}}(G) = \left(\frac{3}{2}\right)^N \sum_{\substack{H \subseteq E \\ \forall v,\,\deg_H(v) \in \{0,2,4\}}} \prod_{v \in V} w\big(\deg_H(v)\big),
+  \qquad w(0) = 1,\; w(2) = \frac{1}{3},\; w(4) = 1.
+  \label{eq:nagle_dual}
+\end{equation}
+各辺にフガシティ $t \in [0,1]$ を導入した $Z_G(t) = \sum_{H\text{ Euler}} (1/3)^{v_2(H)} t^{|E(H)|}$ は $Z_G(0)=1$ から厳密氷 $Z_{\mathrm{Ice}}(G) = (3/2)^N Z_G(1)$ へ滑らかに内挿し、$t \to 1^-$ で 3 次元 Debye--H\"uckel クーロン相特異性 $\Delta f_{\mathrm{sing}}(t) \sim (1-t^2)^{3/2}$ を持つ。
+
+% ============================================================================
+\section{定理 1：空間反転非対称性による \texorpdfstring{$S_{\mathrm{I_h}} - S_{\mathrm{I_c}}$}{S\_Ih - S\_Ic} の変分下界}
+% ============================================================================
+
+本節ではゼロフラックスブロックについて $M_A \equiv M_A^{(0)}, \rho_A \equiv \rho_A^{(0)}$ と記す。式~\eqref{eq:WIh_WIc} より $\ln(W_{\mathrm{I_h}}(A)/W_{\mathrm{I_c}}(A)) = \frac{1}{4A}\ln(\|M_A\|_2^2 / \rho_A^2) \ge 0$ であり、等号は $P|v_R\rangle = |v_R\rangle$ のときに限る。ゼロフラックス配置 $\sigma \in \{\pm 1\}^A_{Q=0}$ 上の 2 つの正規化確率分布を定義する：
+\begin{equation}
+  \mu_{\mathrm{diag}}(\sigma) \equiv v_R(\sigma)^2, \qquad
+  \mu_{\mathrm{trans}}(\sigma) \equiv \frac{v_R(\sigma)\,(M_A^\top v_R)(\sigma)}{\rho_A}.
+  \label{eq:mu_def}
+\end{equation}
+正規化 $\sum_\sigma \mu_{\mathrm{trans}}(\sigma) = \rho_A^{-1}\langle v_R | M_A^\top | v_R \rangle = \rho_A^{-1}\langle M_A v_R | v_R \rangle = 1$ は恒等的に成り立つ。
+
+\begin{theorem}[空間反転非対称性に関する厳密変分下界]
+\label{thm:1}
+$M_A^{(0)}$ が既約かつ支配的となる任意の有限周期断面 $A = L_x L_y$（偶数、$L_x, L_y \ge 2$）を固定し、$O(\sigma) = \sum_{r=1}^A o_r(\sigma)$ を垂直スピン $\sigma$ のみに依存する並進不変な示量観測量とする。ここで $Q=0$ セクターの無限「双晶境界（twin-boundary）」氷~I$_{\mathrm{c}}$ 結晶とは、単一の鏡面（断面 $m$）を境に立方晶積層向きが反転し、両側を隣接断面 $l, r$ で挟まれた積層 \texttt{...AAA|BBB...} を指す。
+\begin{enumerate}
+  \item[\textbf{(1A)}] \textbf{R\'enyi-2 および Donsker--Varadhan 下界：} 任意の $\lambda \in \mathbb{R}$ に対して、
+  \begin{equation}
+    \ln W_{\mathrm{I_h}}(A) - \ln W_{\mathrm{I_c}}(A)
+    \;\ge\; \frac{1}{4A} D_2(\mu_{\mathrm{trans}} \,\|\, \mu_{\mathrm{diag}})
+    \;\ge\; \frac{1}{4A} D_{\mathrm{KL}}(\mu_{\mathrm{trans}} \,\|\, \mu_{\mathrm{diag}})
+    \;\ge\; B_{\mathrm{DV}}(\lambda),
+    \label{eq:thm1a}
+  \end{equation}
+  ただし $B_{\mathrm{DV}}(\lambda) \equiv \frac{1}{4}\!\left(\lambda \langle o_r \rangle_{\mu_{\mathrm{trans}}} - \frac{1}{A}\ln \mathbb{E}_{\mu_{\mathrm{diag}}}[e^{\lambda O}]\right)$。
+  \item[\textbf{(1B)}] \textbf{二断面 Rayleigh--Ritz 下界：} $Q=0$ 双晶境界 \texttt{...AAA|[断面 $l$]|A|[鏡面 $m$]|B|[断面 $r$]|BBB...} を挟む 3 断面 $(\sigma_l, \sigma_m, \sigma_r)$ の $L_z \to \infty$ での厳密同時分布は
+  \begin{equation}
+    P_{\mathrm{Twin}}(\sigma_l,\sigma_m,\sigma_r)
+    = \frac{v_R(\sigma_l)\, M_A(\sigma_m,\sigma_l)\, M_A^\top(\sigma_r,\sigma_m)\, v_R(\sigma_r)}{\rho_A^2}
+    \label{eq:ptwin}
+  \end{equation}
+  であり、鏡面 $m$ の周辺分布は厳密に $\mu_{\mathrm{diag}}$、両隣接断面 $l, r$ の周辺分布はともに厳密に $\mu_{\mathrm{trans}}$ である。任意の $\eta \in \mathbb{R}$ に対して、
+  \begin{equation}
+    \ln W_{\mathrm{I_h}}(A) - \ln W_{\mathrm{I_c}}(A)
+    \;\ge\; B_{\mathrm{RR}}(\eta)
+    \;\equiv\; \frac{1}{4A}\!\left(\ln \mathbb{E}_{\mathrm{Twin}}\!\left[e^{\eta (O(\sigma_l) + O(\sigma_r))}\right] - \ln \mathbb{E}_{\mu_{\mathrm{diag}}}\!\left[e^{2\eta O(\sigma_m)}\right]\right).
+    \label{eq:thm1b}
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1A) では $\|M_A\|_2 = \|M_A^\top\|_2$ と $\|v_R\|_2 = 1$ より $\|M_A\|_2^2 \ge \|M_A^\top v_R\|_2^2 = \rho_A^2 \sum_\sigma \mu_{\mathrm{trans}}(\sigma)^2/\mu_{\mathrm{diag}}(\sigma) = \rho_A^2 \exp(D_2(\mu_{\mathrm{trans}}\|\mu_{\mathrm{diag}}))$ を得て、$\frac{1}{4A}\ln(\cdot/\rho_A^2)$、R\'enyi 単調性 $D_2 \ge D_{\mathrm{KL}}$、Donsker--Varadhan 変分公式を適用すると式~\eqref{eq:thm1a} が従う。(1B) では半正定値演算子 $M_A^\top M_A$ の Rayleigh 商を正試行ベクトル $|\psi(\eta)\rangle \equiv e^{\eta O}|v_R\rangle$ で評価し、分子を $\rho_A^2$ で割って式~\eqref{eq:ptwin} を代入すれば式~\eqref{eq:thm1b} を得る。周期 $Q=0$ 双晶積層 $\mathrm{Tr}((M_A^{(0)})^{L_z/2}((M_A^{(0)})^\top)^{L_z/2})$ は $L_z\to\infty$ で厳密に式~\eqref{eq:ptwin} を実現する。
+\end{proof}
+
+\begin{remark}
+微小傾き展開（$\delta \equiv \langle o_r \rangle_{\mu_{\mathrm{diag}}} - \langle o_r \rangle_{\mu_{\mathrm{trans}}}$、感受率 $\chi \equiv \frac{1}{A}\mathrm{Var}_{\mu_{\mathrm{diag}}}(O)$）では、定理~1A が $\sup_\lambda B_{\mathrm{DV}} \approx \delta^2/(8\chi)$（厳密差の最大 $50\%$）、定理~1B が $\sup_\eta B_{\mathrm{RR}} \approx \delta^2/(4\chi)$（最大 $100\%$）を捕捉する。厳密に $P$-奇な観測量（$O(P\sigma)=-O(\sigma)$）はバルク氷~I$_{\mathrm{c}}$ で $\langle O \rangle_{\mathrm{bulk\,I_c}} \equiv 0$ となるため理想的なゼロ対照を与える。
+\end{remark}
+
+\subsection{最適 4 スピン局所証人 \texorpdfstring{$o_{\mathrm{hk}}$}{o\_hk} の発見と厳密転送行列検証}
+
+厳密ゼロフラックス転送行列 $M_A^{(0)}$（$4\times 4$: 次元 $12{,}870$、$4\times 5$: 次元 $184{,}756$）上で $D_3$ 対称・矢印反転偶・厳密 $P$-奇な 4 スピン（$r^2 \le 3$）および 6 スピンモチーフを網羅探索した結果、単一のコンパクトな 4 スピン「ホッケースティック」モチーフ
+\begin{equation}
+  o_{\mathrm{hk}}(r) = \frac{1}{6} \sum_{g \in D_3} \left( \prod_{u \in g(S_{\mathrm{hk}})} \sigma_{r+u} - \prod_{u \in g(-S_{\mathrm{hk}})} \sigma_{r+u} \right),
+  \qquad S_{\mathrm{hk}} = \{(0,0),(0,1),(0,2),(1,0)\}
+  \label{eq:ohockey}
+\end{equation}
+が $4\times 5$ 上で定理~1A の厳密差の $41.2\%$（定理~1B で約 $82.4\%$）を単独捕捉し、全 14 種の 4 スピン基底は $4\times 4$ で $99.1\%$、$4\times 5$ で $95.5\%$ を捕捉することを発見した。厳密転送行列の差は断面拡大とともに単調増加する：$W_{\mathrm{I_h}} - W_{\mathrm{I_c}} = +4.145\times 10^{-7}$（$3\times 4$）、$+4.949\times 10^{-7}$（$4\times 4$）、$+8.372\times 10^{-7}$（$4\times 5$）、$+1.235\times 10^{-6}$（$4\times 6$、次元 $2{,}704{,}156$）。
+
+\subsection{厳密 \texorpdfstring{$Q=0$}{Q=0} パラメータ事前固定 MC 評価と系統誤差監査（\texorpdfstring{$N = 1{,}152 \dots 18{,}432$}{N = 1152 .. 18432}）}
+
+有限高さ $L_z$ の無制限周期系ではクーロン相のフラックス揺らぎ $\langle Q^2 \rangle \propto L^2/L_z$ により $Q \neq 0$ セクターが混入し、大 $L_z$ では $z$-巻き付き緩和も遅くなる。定理~\ref{thm:1} の $Q=0$ アンサンブルと厳密一致させるため、補題~\ref{lem:inv} の構成法により全レプリカを厳密 $Q=0$ 初期状態（$\sigma_{x,y}=(-1)^x$）から開始し、Barkema--Newman 有向ループ更新~\cite{BarkemaNewman1998} において正味垂直フラックスを変えるループ（$\Delta Q \neq 0$）のみを棄却した。$\Delta Q = 0$ 条件は反転対称であるため $Q=0$ セクター内で詳細釣り合いが厳密に保たれ、受理率は $L_z \ge 16$ で $99.8\text{--}100.0\%$（$L_z=8$ で $96.6\%$）である。
+
+証人 $o_{\mathrm{hk}}$ と傾きパラメータは本計測前に固定した：$\eta_1 = -0.0015$（$\lambda_1=-0.0030$）は厳密 $4\times 5$ 転送行列の比 $-\delta_{4\times 5}/\chi_{4\times 5} \approx -5.94\times 10^{-4}/0.193$ から、$\eta^* = -0.0048$（$\lambda_2=-0.0096$）は先行無制限ラン（\texttt{src/theorem1\_witness\_prod.cpp}）から固定した上で、新規独立シードの厳密 $Q=0$ 系統監査（\texttt{src/theorem1\_sys\_check.cpp}、\texttt{data/theorem1\_sys\_check.log}；表~\ref{tab:thm1}・図~\ref{fig:thm1}）を実施した。各サイズ $L \in \{6,8,10,12,16,20,24\}$（$L_z=16$）で 40 独立レプリカを実行し、標準誤差はレプリカ間から算出したため、レプリカ内自己相関（実測 $\tau_{\mathrm{int}} = 1.7\text{--}3.6$ ブロック）による過小評価は生じない。
+
+\begin{table}[t]
+\centering
+\caption{厳密 $Q=0$ セクターにおける周期双晶境界氷~I$_{\mathrm{c}}$ チューブ（$L_z=16$、各サイズ 40 独立レプリカ、\texttt{data/theorem1\_sys\_check.log}）の定理~\ref{thm:1} パラメータ事前固定 MC 評価。$B_{\mathrm{RR}}(\eta_1=-0.0015)$ と $B_{\mathrm{RR}}(\eta^*=-0.0048)$ は有限断面 $A=L^2$ に対するプール・ジャックナイフ直接非摂動評価を定理~\ref{thm:3} 認証下界 $W_{\min}=\WloIcBest$ で $\Delta W(A)$ へ換算した値（ログの $W_0=1.50747$ 出力に $0.99806$ を乗じた厳密下界側換算）。}
+\label{tab:thm1}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}rrcccccc@{}}
+\toprule
+$L\times L$ & $N$ & $\delta_{\mathrm{hk}}$ ($\times 10^{-3}$) & SNR & $\chi_{\mathrm{hk}}$ & バルク I$_{\mathrm{c}}$ ($\times 10^{-4}$) & $B_{\mathrm{RR}}(\eta_1)$ ($\times 10^{-6}$) & $B_{\mathrm{RR}}(\eta^*)$ ($\times 10^{-6}$) \\
+\midrule
+$6\times 6$   & 1,152  & $+0.827 \pm 0.129$ & $+6.4\sigma$  & $0.2478$ & $+2.01 \pm 1.17$ & $+0.72 \pm 0.15$ & $+0.83 \pm 0.47$ \\
+$8\times 8$   & 2,048  & $+1.165 \pm 0.146$ & $+8.0\sigma$  & $0.2589$ & $-0.99 \pm 1.24$ & $+1.09 \pm 0.16$ & $+1.96 \pm 0.53$ \\
+$10\times 10$ & 3,200  & $+0.985 \pm 0.138$ & $+7.1\sigma$  & $0.2612$ & $+0.55 \pm 0.99$ & $+0.89 \pm 0.15$ & $+1.29 \pm 0.50$ \\
+$12\times 12$ & 4,608  & $+1.126 \pm 0.102$ & $+11.1\sigma$ & $0.2623$ & $-1.31 \pm 0.87$ & $+1.05 \pm 0.11$ & $+1.79 \pm 0.37$ \\
+$16\times 16$ & 8,192  & $+1.201 \pm 0.083$ & $+14.5\sigma$ & $0.2635$ & $-0.81 \pm 0.64$ & $+1.13 \pm 0.09$ & $+2.04 \pm 0.30$ \\
+$20\times 20$ & 12,800 & $+1.234 \pm 0.078$ & $+15.8\sigma$ & $0.2638$ & $+0.12 \pm 0.63$ & $+1.17 \pm 0.09$ & $+2.17 \pm 0.28$ \\
+\textbf{$24\times 24$} & \textbf{18,432} & $\mathbf{+1.120 \pm 0.072}$ & $\mathbf{+15.7\sigma}$ & $\mathbf{0.2645}$ & $+0.99 \pm 0.62$ & $\mathbf{+1.04 \pm 0.08}$ & $\mathbf{+1.75 \pm 0.26}$ \\
+\midrule
+\multicolumn{2}{l}{\textbf{統合 $L\ge 10$}} & $\mathbf{+1.156 \pm 0.039}$ & $\mathbf{+29.6\sigma}$ & $\mathbf{0.2626}$ & $-0.03 \pm 0.32$ & $\mathbf{+1.08 \pm 0.04}$ & $\mathbf{+1.89 \pm 0.14}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.78\textwidth, height=6.4cm,
+  xlabel={断面線形サイズ $L$（$N = 32 L^2$ 分子、厳密 $Q=0$ セクター）},
+  ylabel={空間反転非対称性 $\delta_{\mathrm{hk}}$（$\times 10^{-3}$）},
+  xmin=4, xmax=26, ymin=-0.35, ymax=2.05,
+  xtick={6,8,10,12,16,20,24},
+  grid=major, grid style={dashed,gray!30},
+  legend pos=north west, legend style={font=\footnotesize,fill=white,fill opacity=0.95}
+]
+\addplot[draw=none,fill=blue!18,area legend] coordinates {(10,1.117) (24,1.117) (24,1.195) (10,1.195)} \closedcycle;
+\addlegendentry{定数フィット $L\ge 10$: $+1.156 \pm 0.039$ ($\chi^2/\mathrm{dof}=3.18/4$)}
+\addplot[blue!70!black, thick, dashed, forget plot, domain=10:24] {1.156};
+\addplot[black!50, dotted, forget plot, domain=4:26] {0};
+
+\addplot+[only marks, mark=*, mark size=2.3pt, color=blue!75!black,
+  error bars/.cd, y dir=both, y explicit]
+coordinates {
+  (6,  0.827) +- (0, 0.129)
+  (8,  1.165) +- (0, 0.146)
+  (10, 0.985) +- (0, 0.138)
+  (12, 1.126) +- (0, 0.102)
+  (16, 1.201) +- (0, 0.083)
+  (20, 1.234) +- (0, 0.078)
+  (24, 1.120) +- (0, 0.072)
+};
+\addlegendentry{双晶境界 $\delta_{\mathrm{hk}}$（厳密 $Q=0$）}
+
+\addplot+[only marks, mark=square*, mark size=2.0pt, color=red!70!black,
+  error bars/.cd, y dir=both, y explicit]
+coordinates {
+  (6,   0.201) +- (0, 0.117)
+  (8,  -0.099) +- (0, 0.124)
+  (10,  0.055) +- (0, 0.099)
+  (12, -0.131) +- (0, 0.087)
+  (16, -0.081) +- (0, 0.064)
+  (20,  0.012) +- (0, 0.063)
+  (24,  0.099) +- (0, 0.062)
+};
+\addlegendentry{バルク氷~I$_{\mathrm{c}}$ 厳密ゼロ対照（$\pm 1\sigma$）}
+\end{axis}
+\end{tikzpicture}
+\caption{厳密 $Q=0$ セクターにおける氷~I$_{\mathrm{c}}$ 双晶境界の 4 スピン空間反転非対称性 $\delta_{\mathrm{hk}}$ の断面サイズ依存性（$L=6$〜$24$、表~\ref{tab:thm1}）と誤差バー付きバルクゼロ対照。}
+\label{fig:thm1}
+\end{figure}
+
+以下の 4 つの系統監査（すべて \texttt{data/theorem1\_sys\_check.log} に記録）により表~\ref{tab:thm1} の信頼性を検証した：
+\begin{enumerate}
+  \item \textbf{$Q=0$ エルゴード性クロスチェック：} $L=6,8,10$（$L_z=16$）で厳密 $Q=0$ 制限 MC と無制限全 $Q$ MC の $Q=0$ 事後選択を比較した結果、$\delta_{\mathrm{hk}}$（差 $-1.04\sigma, +0.38\sigma, -0.52\sigma$）および $\chi_{\mathrm{hk}}$（$+0.51\sigma, -1.06\sigma, +0.26\sigma$）ともに統計誤差内で完全一致し、$Q=0$ 内でのエルゴード性が確認された。厳密 $Q=0$ へ制限することで定理~\ref{thm:1} と完全一致し、有限 $L_z$ での $Q\neq 0$ 混入や大 $L_z$ での遅い緩和を回避できる。
+  \item \textbf{有限 $L_z$ 収束（$L_z=32$ を含む全 5 点）：} 厳密 $3\times 4$ $Q=0$ 転送行列（次元 $924$）での相対誤差は $+4.03\times 10^{-4}$（$L_z=8$）、$+1.48\times 10^{-6}$（$L_z=12$）、$+5.23\times 10^{-9}$（$L_z=16$）、$+2.5\times 10^{-14}$（$L_z=24$）、$-4.4\times 10^{-14}$（$L_z=32$）。厳密 $Q=0$ MC（$L=10$, $L_z \in \{8,12,16,24,32\}$）でも $\delta_{\mathrm{hk}} = (+1.134\pm 0.137,\; +1.065\pm 0.120,\; +1.159\pm 0.150,\; +1.343\pm 0.173,\; +1.015\pm 0.155)\times 10^{-3}$、$\chi_{\mathrm{hk}} = 0.2614\pm 0.0005,\; 0.2608\pm 0.0007,\; 0.2613\pm 0.0006,\; 0.2598\pm 0.0007,\; 0.2605\pm 0.0007$ となり、$L_z=32$ を含む全点で完全平衡化と収束を確認した。
+  \item \textbf{非線形対数推定量（Jensen）バイアス：} 全 40 レプリカのバイアス補正ジャックナイフ推定量とレプリカ平均の差は全サイズで $\eta_1$ にて $\le 1.3\times 10^{-10}$、$\eta^*$ にて $\le 1.4\times 10^{-9}$（信号の $0.08\%$ 未満）。
+  \item \textbf{プラトー適合度と $1/L$ 回帰：} 独立ラン $L=10\dots 24$ に対する逆分散加重平均は $\bar{\delta}_{\mathrm{hk}} = +(1.156 \pm 0.039)\times 10^{-3}$（$+29.6\sigma$、適合度 $\chi^2/\mathrm{dof} = 3.18/4$, $p=0.53$）、$\chi_{\mathrm{hk}} = 0.2626 \pm 0.0003$、バルク対照 $(-0.03\pm 0.32)\times 10^{-4}$。$1/L$ 線形回帰 $\delta_{\mathrm{hk}}(L) = c_0 + c_1/L$ は $c_0 = +(1.267 \pm 0.132)\times 10^{-3}$（$+9.6\sigma$）、傾き $c_1 = (-1.87 \pm 2.13)\times 10^{-3}$（ゼロから $-0.87\sigma$、減衰なし）を与えた。
+\end{enumerate}
+
+事前固定した傾き $\eta^* = -0.0048$ での定理~1B の直接非摂動評価は、$24\times 24$（$A=576$）チューブ単独で $W_{\mathrm{I_h}}(A) - W_{\mathrm{I_c}}(A) \ge +(1.75 \pm 0.26)\times 10^{-6}$（$+6.7\sigma$）、$A=100\text{--}576$ の周期チューブ統合で $+(1.89 \pm 0.14)\times 10^{-6}$（$+13.4\sigma$, $\chi^2/\mathrm{dof} = 3.11/4$；対数差 $\ge (1.256 \pm 0.094)\times 10^{-6}$）を与え、二次近似 $W_{\min}\bar{\delta}_{\mathrm{hk}}^2/(4\chi_{\mathrm{hk}}) \approx +1.92\times 10^{-6}$ と一致する。$4\times 5$ での捕捉率（$\approx 82\%$）を経験的目安とすれば真の差は $\approx 2.3\times 10^{-6}$（保守的に $\sim (2\text{--}3)\times 10^{-6}$）程度と示唆されるが、有限断面チューブ下界のバルク極限 $A\to\infty$ への延長（プラトー持続または弱単調性）および捕捉率外挿はいずれも解析証明ではなく $L=24$ までの統計的 MC 証拠に基づくものである。
+
+% ============================================================================
+\section{厳密 28 次 Nagle 双対級数}
+% ============================================================================
+
+独立した組合せ論的整合検証として、両 3 次元結晶（配位列検証済み）上で $1.77\times 10^{10}$ 個の連結 Euler 部分グラフを Ursell 連結クラスター展開し、$\frac{1}{N}\ln Z_G(t) = \sum_{m=3}^{14} a_{2m} t^{2m}$（$a_{2m} = u_{2m}/3^{2m}$）を \textbf{28 次}（$t^{28}$）まで厳密有理数で算出した（表~\ref{tab:series}）。
+
+\begin{table}[t]
+\centering
+\caption{氷~I$_{\mathrm{h}}$ と氷~I$_{\mathrm{c}}$ の 28 次までの厳密有理数 Nagle 双対級数係数 $u_{2m} = 3^{2m} a_{2m}$。$t^{14}$ まで完全一致し、$t^{16}$ で初めて分岐する。}
+\label{tab:series}
+\small
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+次数 & 氷~I$_{\mathrm{h}}$ ($u_{2m}$) & 氷~I$_{\mathrm{c}}$ ($u_{2m}$) & $\Delta u_{2m}$ & $\Delta a_{2m} = \Delta u_{2m}/3^{2m}$ & 累積 $\Delta W$ \\
+\midrule
+$t^6 \dots t^{14}$ & $2,3,24,165,870$ & $2,3,24,165,870$ & $0$ & $0$ & $0$ \\
+$t^{16}$ & $12495/2$    & $12111/2$    & $+192$        & $+4.460 \times 10^{-6}$ & $+6.724 \times 10^{-6}$ \\
+$t^{18}$ & $121388/3$   & $123404/3$   & $-672$        & $-1.735 \times 10^{-6}$ & $+4.109 \times 10^{-6}$ \\
+$t^{20}$ & $287568$     & $286884$     & $+684$        & $+1.962 \times 10^{-7}$ & $+4.405 \times 10^{-6}$ \\
+$t^{22}$ & $2057046$    & $2053182$    & $+3864$       & $+1.231 \times 10^{-7}$ & $+4.590 \times 10^{-6}$ \\
+$t^{24}$ & $29759223/2$ & $29871135/2$ & $-55956$      & $-1.981 \times 10^{-7}$ & $+4.292 \times 10^{-6}$ \\
+$t^{26}$ & $111041208$  & $111062880$  & $-21672$      & $-8.526 \times 10^{-9}$ & $+4.279 \times 10^{-6}$ \\
+$t^{28}$ & $831607347$  & $833837571$  & $-2230224$    & $-9.749 \times 10^{-8}$ & $+4.132 \times 10^{-6}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Nagle の 14 次級数~\cite{Nagle1966} は初分岐 $t^{16}$（$\Delta u_{16}=+192$, $\Delta W = +6.724\times 10^{-6}$）の直前で止まっていた。$t=1$ はクーロン相特異点 $(1-t^2)^{3/2}$（$a_{2m} \sim C m^{-5/2}$）上にあるため部分和 $\Delta W(t^{28}) = +4.132\times 10^{-6}$ はまだ収束していない。$m=14$ で $m^{5/2} a_{2m}$ は $C_{\mathrm{I_h}} = 0.026659, C_{\mathrm{I_c}} = 0.026730$ に近づく一方、振幅差 $\Delta C_m = m^{5/2}\Delta a_{2m}$ は $m=8\dots 14$ で符号振動しており（$+8.07\times 10^{-4},\; -4.21\times 10^{-4},\; +6.20\times 10^{-5},\; +4.94\times 10^{-5},\; -9.88\times 10^{-5},\; -0.52\times 10^{-5},\; -7.15\times 10^{-5}$）、漸近極限は 28 次では確定しない。残余尾部 $\sum_{m=15}^\infty m^{-5/2} \approx 0.012065$ の仮定に応じて外挿値は $+2.83\times 10^{-6}$（$\Delta C_{14}$ 固定）、$+3.07\text{--}3.90\times 10^{-6}$（直近 2〜5 次平均）、$+4.13\times 10^{-6}$（普遍性により $\Delta C_m \to 0$）と幅を持つ。したがって級数からは広めの外挿範囲 $\Delta W_{\mathrm{series}} \approx (2.8\text{--}4.1)\times 10^{-6}$（図~\ref{fig:series}）が得られ、定理~1B の厳密 $Q=0$ 下界 $\ge (1.89\pm 0.14)\times 10^{-6}$ と整合する（$t=1$ での漸近仮定に依存する補助的整合検証の位置づけである）。
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.76\textwidth, height=6.0cm,
+  xlabel={Nagle 双対級数の打ち切り次数 $2m$},
+  ylabel={累積差分 $\Delta W = W_{\mathrm{I_h}} - W_{\mathrm{I_c}}$（$\times 10^{-6}$）},
+  xmin=13, xmax=32.5, ymin=-0.5, ymax=10.5,
+  xtick={14,16,18,20,22,24,26,28,31},
+  xticklabels={14,16,18,20,22,24,26,28,$\infty$},
+  ytick={0,2,4,6,8,10},
+  grid=major, grid style={dashed,gray!30},
+  legend pos=north east, legend style={font=\footnotesize,fill=white,fill opacity=0.95}
+]
+\addplot[draw=none,fill=green!18,area legend] coordinates {(13,1.75) (32.5,1.75) (32.5,2.03) (13,2.03)} \closedcycle;
+\addlegendentry{定理1B 直接 $Q=0$ MC ($\eta^*$): $\ge (1.89\pm 0.14)\times 10^{-6}$}
+\addplot[green!55!black, thick, dashed, forget plot, domain=13:32.5] {1.89};
+\addplot[black!50, dotted, forget plot, domain=13:32.5] {0};
+
+\addplot+[thick, mark=*, mark size=2.3pt, color=blue!75!black]
+coordinates {
+  (14, 0.000)
+  (16, 6.724)
+  (18, 4.109)
+  (20, 4.405)
+  (22, 4.590)
+  (24, 4.292)
+  (26, 4.279)
+  (28, 4.132)
+};
+\addlegendentry{厳密 Nagle 部分和 $\Delta W(t^{2m})$}
+
+\addplot+[only marks, mark=diamond*, mark size=3.0pt, color=orange!85!black,
+  error bars/.cd, y dir=both, y explicit]
+coordinates {
+  (31, 3.45) +- (0, 0.65)
+};
+\addlegendentry{尾部外挿範囲: $(2.8\text{--}4.1)\times 10^{-6}$}
+\end{axis}
+\end{tikzpicture}
+\caption{厳密 28 次 Nagle 双対級数の累積差分 $\Delta W$（表~\ref{tab:series}）と尾部外挿範囲 $(2.8\text{--}4.1)\times 10^{-6}$ および定理~1B 厳密 $Q=0$ 直接 MC 下界の比較。}
+\label{fig:series}
+\end{figure}
+
+% ============================================================================
+\section{定理 2・3：MC ゼロの計算機援用・決定的厳密上下界}
+% ============================================================================
+
+定理~\ref{thm:1} の大サイズ評価が MC を用いるのに対し、本節では 3 次元熱力学極限における \textbf{MC ゼロの計算機援用・決定的厳密上下界}を証明する。
+
+\subsection{直接 3 次元条件付きエントロピー凸双対（ベンチマーク）}
+
+無限 4 正則氷結晶 $\mathcal{L}$ 上の最大エントロピー測度 $\bar{\mu}$（空間群・矢印反転不変）と、各頂点が過去 2 辺・未来 2 辺 $X_v$ を持つ並進不変辞書式順序に対し、有限クラスター $\Lambda$（対称群 $G$）、過去部分集合 $P \subset E(\Lambda)$、正規化条件付き分布 $q$、およびゼロ平均並進差 $\Phi_\theta$ をとると、連鎖律と Gibbs 不等式より
+\begin{equation}
+  \ln W = h(\bar{\mu}) \le H_{\bar{\mu}}(X_{v_0} \mid X_P)
+  \le \max_{\omega \in \Omega_{\mathrm{valid}}(\Lambda)} \left( -\frac{1}{|G|} \sum_{g\in G} \ln q\big(x_{v_0}(g\omega) \mid x_P(g\omega)\big) + \Phi_\theta(\omega) \right)
+  \label{eq:thm2a}
+\end{equation}
+を得る。2 次元正方格子氷（$3\times 3$ パッチ、$2{,}604$ 状態）で $W_{\mathrm{2D}} \le 1.5586051$、3 次元氷~I$_{\mathrm{c}}$ の 10 頂点アダマンタンかご（$14{,}850$ 状態）で $W_{\mathrm{I_c}} \le 1.53740937$ を得るが、3 次元直接拡張は状態数爆発を招くため次元削減を行う。
+
+\subsection{定理 2：二層 Schur ポテンシャル＋2 次元条件付きエントロピー凸双対}
+
+\begin{theorem}[3 次元から 2 次元への二層 Schur ポテンシャル厳密上界]
+\label{thm:2}
+$h_{\mathbf{0}}(\sigma)$ を 2 次元三角格子上の垂直スピン $\sigma \in \{\pm 1\}^A$ に対する有限到達距離の $P$-偶局所相互作用密度とし、$H_{\mathrm{eff}}(\sigma) \equiv \sum_{r=1}^A h_r(\sigma)$（$H_{\mathrm{eff}}(P\sigma)=H_{\mathrm{eff}}(\sigma)$）のトーラス和が対称群 $G \subseteq D_3 \times \mathbb{Z}_2$ で不変であるとする。$\Lambda$ を $G$-不変かつ $h_{\mathbf{0}}$ の台を含む単一 2 次元ハニカム二層有限パッチ（半径 $R$）とし、$\{(\alpha_k, r_k, P_k, q_k)\}$ を正順・逆順の辞書式順序に関する正規化条件付き分布 $q_k(\omega_{r_k} \mid \omega_{P_k}, \sigma_{\mathrm{bot},\Lambda})$ の任意の凸結合（$\sum_k \alpha_k = 1, \alpha_k \ge 0$）、$\Phi_{\mathrm{trans}}(\omega_\Lambda)$ を純粋並進差 $\psi(\omega_S) - \psi(\omega_{S+t})$ の有限線形結合とする。このとき 3 次元熱力学極限で次式が成立する：
+\begin{equation}
+\begin{aligned}
+  2 \ln W_{\mathrm{I_c}} \le 2 \ln W_{\mathrm{I_h}}
+  \le M_{\mathrm{cert}} \equiv \max_{\omega \in \Omega_{\mathrm{bilayer}}(\Lambda)} \frac{1}{|G|}\sum_{g\in G} \Bigg( &-\sum_k \alpha_k \ln q_k(g\omega) \\
+  &+ h_{\mathbf{0}}\big(\sigma_{\mathrm{top}}(g\omega)\big) - h_{\mathbf{0}}\big(\sigma_{\mathrm{bot}}(g\omega)\big) + \Phi_{\mathrm{trans}}(g\omega) \Bigg).
+\end{aligned}
+\label{eq:thm2b}
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+\textit{第 1 段階（3 次元 $\to$ 2 次元 Schur 還元）：} 任意の周期断面 $L_x \times L_y$（$A = L_x L_y$, $L_x, L_y > 2R$）の全空間 $\{\pm 1\}^A$（$Q=0$ 制限不要）上で正ベクトル $v(\sigma) \equiv \exp(H_{\mathrm{eff}}(\sigma))$ を定義すると $Pv = v$ であり、$\alpha \equiv \max_{\sigma_{\mathrm{bot}}} Z_{\mathrm{2D}}(\sigma_{\mathrm{bot}}; H_{\mathrm{eff}})$ に対して $M_A v \le \alpha v$ かつ補題~\ref{lem:inv} より $M_A^\top v = P M_A P v \le \alpha v$、したがって $M_A M_A^\top v \le \alpha^2 v$ より $\|M_A\|_2 \le \alpha$ が従う：
+\[
+  2\ln W_{\mathrm{I_c}}(A) \le 2\ln W_{\mathrm{I_h}}(A) = \frac{1}{A}\ln\|M_A\|_2
+  \le \max_{\sigma_{\mathrm{bot}} \in \{\pm 1\}^A} \frac{1}{A}\ln Z_{\mathrm{2D}}(\sigma_{\mathrm{bot}}; H_{\mathrm{eff}}).
+\]
+
+\textit{第 2 段階（任意の $\sigma_{\mathrm{bot}}$ に対する一様有限 $L$ 上界と熱力学極限）：} 並進不変とは限らない任意の $\sigma_{\mathrm{bot}} \in \{\pm 1\}^A$ を固定し、$\pi(\omega)$ を $Z_{\mathrm{2D}}(\sigma_{\mathrm{bot}}; H_{\mathrm{eff}})$ の Gibbs 分布とする。すべての $g \in G$ に対し、(i) 半径 $R$ のパッチ $\Lambda(r)$ が辞書式境界を跨ぐ継ぎ目セル集合 $\mathcal{S}_{g,k}$（高々 $2R(L_x+L_y)$ 個）に一様分布 $q_{\mathrm{seam}} = 1/3$、内部セル $r \notin \mathcal{S}_{g,k}$ に $q_k$ を割り当てれば連鎖律によりトーラス全体の厳密正規化同時分布が得られる。(ii) $H_{\mathrm{eff}}$ のトーラス和は $G$-不変なので $\sum_{r=1}^A [h_{\mathbf{0}}(\sigma_{\mathrm{top}}(g\omega_{\Lambda(r)})) - h_{\mathbf{0}}(\sigma_{\mathrm{bot}}(g\omega_{\Lambda(r)}))] = H_{\mathrm{eff}}(\sigma_{\mathrm{top}}(\omega)) - H_{\mathrm{eff}}(\sigma_{\mathrm{bot}})$ がすべての $g \in G$ で恒等的に成り立つ。(iii) 純粋並進差の $G$-共役 $\Phi_{\mathrm{trans}}(g\omega)$ のトーラス和も $g T_t g^{-1} = T_{g(t)}$ より任意の個別配置 $\omega$ で恒等的に消える。よって $k$ と $g \in G$ で平均し、内部セルを $M_{\mathrm{cert}}$、継ぎ目セルを $\sigma_{\mathrm{bot}}, L_x, L_y$ に独立な有限定数 $C_{\mathrm{loc}} \equiv \ln 3 + 2\|h_{\mathbf{0}}\|_\infty + \|\Phi_{\mathrm{trans}}\|_\infty$ で押さえることで一様な有限サイズ不等式
+\begin{equation}
+  2\ln W_{\mathrm{I_c}}(A) \le 2\ln W_{\mathrm{I_h}}(A)
+  \le M_{\mathrm{cert}} + \frac{2R(L_x + L_y)}{L_x L_y}\,\big(C_{\mathrm{loc}} - M_{\mathrm{cert}}\big)_+
+  \label{eq:finite_L_uniform}
+\end{equation}
+を得る。$L_x, L_y \to \infty$ をとれば周期チューブ極限に対する式~\eqref{eq:thm2b} が従う（3 次元氷の標準的な境界条件非依存性仮定によりバルク残余エントロピーに一致する）。
+\end{proof}
+
+24 辺・6-$T$-site の $D_3\times\mathbb{Z}_2$ 対称パッチ \texttt{RosetteExt}（$R=2$, $|\Omega|=400{,}242$ 状態、$33{,}415$ オービット）上で $D_3\times\mathbb{Z}_2$ 不変・$P$-偶 Schur 結合 $(J_1, J_2, J_3, K_4) = (-0.02512, -0.00299, -0.00123, -0.00017)$ と純粋並進シフト $(1,0),(1,1),(2,0)$ を最適化して証明書 \texttt{data/theorem2b\_rosette\_best\_cert.txt} を構成した。ゼロ依存・\textbf{ゼロ浮動小数点}の Python 検証器（\texttt{scripts/verify\_theorem2b\_interval.py}）は全パラメータを厳密有理数（\texttt{fractions.Fraction}）として読み込み、$\sum_k \alpha_k = 1$ の厳密有理数一致、ハニカム二層隣接公理からの全 $400{,}242$ 状態・群閉包・辞書式過去集合・$P$-偶性・純粋並進全単射、および全 $400{,}242$ 状態で出現するすべての局所選択がコンテキストのサポートマスク内に含まれること（したがって全実現選択に正確率を割り当てつつ $\sum_{c\in V_{\mathrm{ctx}}} q_k(c\mid \mathrm{ctx})=1$ が成立すること）を独立検証し、式~\eqref{eq:thm2b} の $G$-平均目的関数と $\exp(\cdot)$ を解析的テイラー剰余項上界付き \textbf{100 ビット固定小数点整数有向丸め区間算術}（$S=2^{100}$, $1\;\mathrm{ULP} < 7.9\times 10^{-31}$）で評価して次を厳密認証した：
+\begin{equation}
+  2\ln W_{\mathrm{I_c}} \le 2\ln W_{\mathrm{I_h}} \le \WupCertLog,
+  \qquad
+  W_{\mathrm{I_c}} \le W_{\mathrm{I_h}} \le \WupBest
+  \label{eq:upper_cert}
+\end{equation}
+（非丸め上端 $1.522569346000588$ を小数第 10 位へ厳密切り上げ）。
+
+\subsection{定理 3：Nagle 双対オープンチューブと Collatz--Wielandt 厳密下界}
+
+\begin{theorem}[Nagle 双対オープンチューブの超乗法性と Collatz--Wielandt 厳密下界]
+\label{thm:3}
+$D_{\mathrm{open}}(L_x,L_y)$ を、側面チューブ間双対変数をすべて $\tau_{\mathrm{cut}} = 0$ とした開放境界 $L_x \times L_y$ チューブ（$A = L_x L_y$、偶パリティ次元 $2^{A-1}$）の非負単一二層双対転送行列とする。このとき $D_{\mathrm{open}}^\top = P_{\mathrm{open}} D_{\mathrm{open}} P_{\mathrm{open}}$ であり、偶パリティセクター上の任意の正ベクトル $v > 0$ に対し次式が成り立つ：
+\begin{equation}
+  W_{\mathrm{I_c}} \ge \frac{3}{2} \left(\min_\tau \frac{(D_{\mathrm{open}} v)(\tau)}{v(\tau)}\right)^{1/(2A)}, \qquad
+  W_{\mathrm{I_h}} \ge \frac{3}{2} \left(\min_\tau \frac{(D_{\mathrm{open}}^\top D_{\mathrm{open}} v)(\tau)}{v(\tau)}\right)^{1/(4A)}.
+  \label{eq:thm2d}
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+大きな周期氷~I$_{\mathrm{h}}$（$[0001]$ 方向）または氷~I$_{\mathrm{c}}$（$[111]$ 方向）結晶を $K$ 本の頂点素（したがって辺素）な開放 $L_x \times L_y \times L_z$ チューブに分割し、全項正値の和~\eqref{eq:nagle_dual} をチューブ間辺を使わない Euler 部分グラフのみに制限すると非負項を捨てるだけである。省略されたチューブ間辺はすべて次数 $0$ として寄与し $w(0)=1$ であるため、残る部分グラフは境界ペナルティゼロで $K$ 本のチューブへ厳密因数分解し、$Z_{\mathrm{Ice}}(G) \ge [Z_{\mathrm{open}}(L_x,L_y,L_z)]^K$ を得る。$L_z\to\infty$ 極限に非負行列 $D_{\mathrm{open}}, D_{\mathrm{open}}^\top D_{\mathrm{open}}$ の Collatz--Wielandt 最小比下界を適用すれば式~\eqref{eq:thm2d} が従う。
+\end{proof}
+
+偶パリティ圧縮、行 0 出力 $t_0$ による外層スライシング（ピーク RAM $1/32$ 削減）、および L1 キャッシュ内サイト因数分解により、$\WloTubeLabel$（$A=\WloTubeArea$, 次元 $536{,}870{,}912$, $12.0\;\mathrm{GB}$ RAM）まで倍精度認証し（表~\ref{tab:bounds}・図~\ref{fig:bounds}）、厳密切り捨て下界 $W_{\mathrm{I_h}} \ge \WloIhBest$・$W_{\mathrm{I_c}} \ge \WloIcBest$ を得た。
+
+\textit{浮動小数点前方誤差上界と厳密切り捨て：} \texttt{theorem2d\_dual\_lower.cpp} および \texttt{theorem2d\_dual\_sliced.cpp} のいずれでも、$y = D_{\mathrm{open}} v$ の全演算は厳密に非負数の加算と乗算のみ（減算ゼロ＝桁落ちなし）であるため、IEEE-754 倍精度（$u = 2^{-53} \approx 1.11\times 10^{-16}$）の前方誤差解析~\cite{Higham2002} により $|\mathrm{fl}(y_i)-y_i| \le \gamma_K y_i$（$\gamma_K = Ku/(1-Ku)$）が成り立つ。実効累積深さはサイト因数分解版（$L_x\le 5, L_y\le 6$）で $K_{\mathrm{sliced}} \le (2^{2L_x}+1) + 5 L_x(L_y-1) \le 1{,}150$、密行テーブル版（$L_x\le 4, L_y\le 5$）で $K_{\mathrm{dense}} \le L_y(2^{2L_x}+1) \le 1{,}285$ であり、いずれも $K < 1{,}300 \implies \gamma_K < 1.5\times 10^{-13}$（$D_{\mathrm{open}}^\top D_{\mathrm{open}} v$ と比評価を含めても $< 3.0\times 10^{-13}$）となる。安全係数 $(1 - 10^{-11})$ は最悪丸め誤差の $30$ 倍以上の余裕を持ち、さらに表~\ref{tab:bounds} の全下界は小数第 10 位で厳密に切り捨てた（既存ログの $5\times 5, 4\times 7, 5\times 6$ は最近接丸め出力のため保守的に $10^{-10}$ 引き下げて厳密切り捨てを保証）。
+
+\begin{remark}
+表~\ref{tab:bounds} の開放チューブ下界で $W_{\mathrm{I_h}}^{\mathrm{open}}(5\times 6) - W_{\mathrm{I_c}}^{\mathrm{open}}(5\times 6) \approx 2.9\times 10^{-5}$ となっているのは開放側面境界の表面効果であり、これ自体はバルクの $W_{\mathrm{I_h}} > W_{\mathrm{I_c}}$ の証明にはならない。
+\end{remark}
+
+\begin{table}[t]
+\centering
+\caption{3 次元水氷残余エントロピーの MC ゼロ決定的認証上下界の比較。全下界に安全係数 $(1-10^{-11})$ と厳密切り捨てを適用（$3\times 4$〜$4\times 5$ は \texttt{data/theorem2d\_small.log}、$4\times 6$ は \texttt{data/theorem2d\_4x6.log}、$5\times 5, 4\times 7, 5\times 6$ は既存最近接丸めログから保守的に $10^{-10}$ 切り下げ）。定理~2 上界はゼロ浮動小数点 100 ビット区間算術からの厳密切り上げ。}
+\label{tab:bounds}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+手法 / 出典 & $W_{\mathrm{I_c}} \ge$ & $W_{\mathrm{I_h}} \ge$ & $W_{\mathrm{I_c}}\le W_{\mathrm{I_h}} \le$ & I$_{\mathrm{h}}$ 区間幅 \\
+\midrule
+Pauling (1935) / Onsager--Dupuis (1960) & $1.500000$ & $1.500000$ & --- & --- \\
+Chen \& Ran~\cite{ChenRan2026} (2026) & $1.503360$ & $1.503360$ & $1.540196$ & $0.036836$ \\
+\midrule
+直接 3D アダマンタン-10（式~\ref{eq:thm2a}） & --- & --- & $1.53740937$ (I$_{\mathrm{c}}$ 専用) & --- \\
+定理~3：開放双対 $3\times 4$ ($A=12$) & $1.5033603955$ & $1.5033843285$ & --- & --- \\
+定理~3：開放双対 $4\times 4$ ($A=16$) & $1.5037888101$ & $1.5038155797$ & --- & --- \\
+定理~3：開放双対 $4\times 5$ ($A=20$) & $1.5040525106$ & $1.5040801990$ & --- & --- \\
+定理~3：開放双対 $4\times 6$ ($A=24$) & $1.5042297276$ & $1.5042577492$ & --- & --- \\
+定理~3：開放双対 $5\times 5$ ($A=25$) & $1.5043455552$ & $1.5043741449$ & --- & --- \\
+定理~3：開放双対 $4\times 7$ ($A=28$) & $1.5043565773$ & $1.5043848172$ & --- & --- \\
+定理~3：開放双対 $\WloTubeLabel$ ($A=\WloTubeArea$) & $\mathbf{\WloIcBest}$ & $\mathbf{\WloIhBest}$ & --- & --- \\
+定理~2：二層 \texttt{Rosette7} ($J_1$) & --- & --- & $1.53433575$ & --- \\
+定理~2：二層 \texttt{RosetteExt}（区間算術認証） & --- & --- & $\mathbf{\WupBest}$ & --- \\
+\midrule
+\textbf{統合認証厳密区間} & $\mathbf{\WloIcBest}$ & $\mathbf{\WloIhBest}$ & $\mathbf{\WupBest}$ & $\mathbf{\BracketWidthIh}$ (\textbf{$-$\BracketPct{}}) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.72\textwidth, height=5.5cm,
+  xlabel={残余エントロピー因子 $W = \exp(S/k_B)$},
+  xmin=1.499, xmax=1.545,
+  xtick={1.50,1.51,1.52,1.53,1.54},
+  xticklabel style={/pgf/number format/fixed,/pgf/number format/precision=2},
+  ymin=0.5, ymax=5.1,
+  ytick={1,2,3,4},
+  yticklabels={{Pauling / Onsager (1935/60)}, {Chen \& Ran (2026)}, {定理2 (\texttt{Rosette7}) + 4$\times$6}, {\textbf{定理2 (\texttt{RosetteExt}) + $\WloTubeLabel$}}},
+  grid=major, xmajorgrids=true, ymajorgrids=false,
+  grid style={dashed,gray!30},
+  legend pos=north east, legend style={font=\footnotesize,fill=white,fill opacity=0.95}
+]
+\addplot[red!75!black, thick, dashed] coordinates {(1.50747,0.5) (1.50747,5.1)};
+\addlegendentry{バルク推定値 $W \approx 1.50747$}
+
+\addplot[gray, ultra thick, mark=|, mark size=4pt] coordinates {(1.500000,1) (1.543,1)};
+\addplot[orange!85!black, line width=3pt, mark=|, mark size=5pt] coordinates {(1.503360,2) (1.540196,2)};
+\addplot[blue!55!cyan, line width=3pt, mark=|, mark size=5pt] coordinates {(1.504258,3) (1.534336,3)};
+\addplot[blue!75!black, line width=4pt, mark=|, mark size=6pt] coordinates {(1.504572,4) (1.522570,4)};
+
+\node[anchor=west,font=\scriptsize,orange!70!black] at (axis cs:1.523,2.24) {幅 $0.03684$};
+\node[anchor=west,font=\scriptsize\bfseries,blue!75!black] at (axis cs:1.5233,4.0) {幅 $\BracketWidthIh$（$-$\BracketPct{}）};
+\end{axis}
+\end{tikzpicture}
+\caption{氷~I$_{\mathrm{h}}$ の MC ゼロ決定的認証上下界の圧縮比較（赤破線はバルク値 $W \approx 1.50747$）。定理~\ref{thm:2}・\ref{thm:3} により 2026 年の既知区間幅~\cite{ChenRan2026} を半分以下に短縮した（改善の大半は上界の $0.01763$ 圧縮による；バルク値までの残余上界差は $+0.01510$）。}
+\label{fig:bounds}
+\end{figure}
+
+% ============================================================================
+\section{考察・検証範囲および再現性}
+% ============================================================================
+
+本研究の各構成要素における検証範囲と信頼境界を表~\ref{tab:scope} に明示する。定理~\ref{thm:1} は任意の有限断面のゼロフラックスセクターで厳密な変分不等式を与え、$N=18{,}432$ までの厳密 $Q=0$ 不偏ループ MC 評価によって $S_{\mathrm{I_h}} > S_{\mathrm{I_c}}$ に対する強力な統計的証拠（統合 $+29.6\sigma$ 非対称性プラトー、断面 $A=100\text{--}576$ チューブ群での直接非摂動下界 $W_{\mathrm{I_h}}(A)-W_{\mathrm{I_c}}(A) \ge (1.89\pm 0.14)\times 10^{-6}$ [$+13.4\sigma$]）を与える一方、3 次元クーロン相における $\liminf_{A\to\infty}\delta_{\mathrm{hk}}(A) > 0$ の純粋解析的証明は依然として未解決の数理課題である。他方、定理~\ref{thm:2}・\ref{thm:3} は計算機援用の決定的厳密上下界であり、上界はゼロ浮動小数点 100 ビット整数区間算術（厳密切り上げ）、下界は非負 Collatz--Wielandt 比と IEEE-754 前方誤差上界（厳密切り捨て）によって認証されている。
+
+\begin{table}[t]
+\centering
+\caption{本研究の 4 層にわたる検証範囲と前提条件の一覧。}
+\label{tab:scope}
+\footnotesize
+\begin{tabular}{@{}p{3.0cm}p{5.5cm}p{6.6cm}@{}}
+\toprule
+検証層 & 対象範囲 & 検証手法・前提条件 \\
+\midrule
+Lean~4 形式化（\texttt{lean/IceEntropy/}） & 補題~\ref{lem:inv} および定理~\ref{thm:1}〜\ref{thm:3} の有限次元抽象代数・スペクトル・変分補題群（主要 20 定理）。 & Lean~v4.36.0 + Mathlib（\texttt{lake build} 完走確認済み）、\texttt{sorry} ゼロ・標準 3 公理のみ。格子関係（$M_A^\top = PM_AP$、チューブ埋込み、トーラス和後の $\Phi\equiv 0$）は仮定として与え、数値証明書自体は対象外。 \\
+\addlinespace
+解析幾何・極限証明 & 二層隣接関係 $\Rightarrow M_A^\top = PM_AP$、対角正値性 $(M_A)_{\sigma,\sigma}\ge 2$、第 2 段階有限 $L$ 継ぎ目上界式~\eqref{eq:finite_L_uniform}。 & 第 2・3・5 節の人間検証済み証明。$Q=0$ の既約性・支配性（定理~\ref{thm:1} で使用、$A\le 24$ で直接確認）および 3 次元バルク境界非依存性は標準仮定として扱う。 \\
+\addlinespace
+決定的上下界（定理~\ref{thm:2}・\ref{thm:3}） & $W_{\mathrm{I_c}} \le W_{\mathrm{I_h}} \le \WupBest$；$W_{\mathrm{I_h}} \ge \WloIhBest$、$W_{\mathrm{I_c}} \ge \WloIcBest$。 & 上界：ゼロ浮動小数点 100 ビット整数区間算術（\texttt{verify\_theorem2b\_interval.py}、400,242 状態、厳密切り上げ）。下界：Collatz--Wielandt 比＋非負 IEEE-754 前方誤差上界＋厳密切り捨て。 \\
+\addlinespace
+$S_{\mathrm{I_h}} > S_{\mathrm{I_c}}$ 評価（定理~\ref{thm:1}・第 4 節） & $L \le 24$（$N \le 18{,}432$）での厳密 $Q=0$ $B_{\mathrm{RR}}$ 評価と 28 次 Nagle 級数尾部範囲。 & 厳密 $Q=0$ ループ MC（40 独立レプリカ、エルゴード性照合、$L_z\le 32$ 監査、ジャックナイフ）＋厳密有理数展開と未証明尾部仮定。強力な統計的・組合せ論的証拠であり $A\to\infty$ 解析証明ではない。 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+すべての C++20 ソルバ、数値証明書、生ログ、独立検証スクリプト（\texttt{verify\_\allowbreak theorem2b\_\allowbreak interval.py}, \texttt{theorem1\_\allowbreak sys\_\allowbreak check.cpp} 等）、および Lean~4 モジュール一式は \url{https://github.com/vitroid/M2026G} にて公開している。
+
+\section*{謝辞および AI 利用の開示}
+本研究は、日本学術振興会 科学研究費助成事業（課題番号 24K22187）、地域中核・特色ある研究大学強化促進事業（J-PEAKS、課題番号 JPJS00420230010）、および自然科学研究機構 計算科学研究センター（課題番号 26-IMS-C031）の支援を受けて実施された。ChemRxiv および COPE の透明性指針に従い、数理導出の補助、C++20/Python コード実装、検証スクリプト実装、内部査読、および原稿執筆の補助に生成 AI ツール（Google Antigravity / Gemini および Claude）を使用したことを開示する。ソルバーと検証コードの双方に AI 支援を用いたため、検証の独立性は、二層格子隣接公理からの幾何再構成、ゼロ浮動小数点 100 ビット整数区間算術、小格子上の独立アルゴリズム照合、および全コード・証明書の一般公開による第三者監査可能性によって担保している。すべての科学的内容、計算、検証出力、および文章は著者が確認し全責任を負う。
+
+\begin{thebibliography}{99}
+
+\bibitem{GiauqueAshley1933}
+W.~F.~Giauque and M.~F.~Ashley, ``Molecular rotation in ice at $10^\circ\mathrm{K}$. Free energy of formation and entropy of water,'' \emph{Phys. Rev.} \textbf{43}, 81 (1933). \href{https://doi.org/10.1103/PhysRev.43.81.2}{doi:10.1103/PhysRev.43.81.2}
+
+\bibitem{GiauqueStout1936}
+W.~F.~Giauque and J.~W.~Stout, ``The entropy of water and the third law of thermodynamics. The heat capacity of ice from 15 to $273^\circ\mathrm{K}$,'' \emph{J. Am. Chem. Soc.} \textbf{58}, 1144--1150 (1936). \href{https://doi.org/10.1021/ja01298a023}{doi:10.1021/ja01298a023}
+
+\bibitem{BernalFowler1933}
+J.~D.~Bernal and R.~H.~Fowler, ``A theory of water and ionic solution, with particular reference to hydrogen and hydroxyl ions,'' \emph{J. Chem. Phys.} \textbf{1}, 515--548 (1933). \href{https://doi.org/10.1063/1.1749327}{doi:10.1063/1.1749327}
+
+\bibitem{Pauling1935}
+L.~Pauling, ``The structure and entropy of ice and of other crystals with some randomness of atomic arrangement,'' \emph{J. Am. Chem. Soc.} \textbf{57}, 2680--2684 (1935). \href{https://doi.org/10.1021/ja01315a102}{doi:10.1021/ja01315a102}
+
+\bibitem{Lieb1967}
+E.~H.~Lieb, ``Residual entropy of square ice,'' \emph{Phys. Rev.} \textbf{162}, 162--172 (1967). \href{https://doi.org/10.1103/PhysRev.162.162}{doi:10.1103/PhysRev.162.162}
+
+\bibitem{TajimaMatsuoSuga1982}
+Y.~Tajima, T.~Matsuo, and H.~Suga, ``Phase transition in KOH-doped hexagonal ice,'' \emph{Nature} \textbf{299}, 810--812 (1982). \href{https://doi.org/10.1038/299810a0}{doi:10.1038/299810a0}
+
+\bibitem{Singer2005}
+S.~J.~Singer, J.-L.~Kuo, T.~K.~Hirsch, C.~Knight, L.~Ojam\"ae, and M.~L.~Klein, ``Hydrogen-bond topology and the ice VII/VIII and ice I$_{\mathrm{h}}$/XI proton-ordering phase transitions,'' \emph{Phys. Rev. Lett.} \textbf{94}, 135701 (2005). \href{https://doi.org/10.1103/PhysRevLett.94.135701}{doi:10.1103/PhysRevLett.94.135701}
+
+\bibitem{MatsumotoYagasakiTanaka2021}
+M.~Matsumoto, T.~Yagasaki, and H.~Tanaka, ``On the anomalous homogeneity of hydrogen-disordered ice and its origin,'' \emph{J. Chem. Phys.} \textbf{155}, 164502 (2021). \href{https://doi.org/10.1063/5.0065215}{doi:10.1063/5.0065215}
+
+\bibitem{OnsagerDupuis1960}
+L.~Onsager and M.~Dupuis, ``The electrical properties of ice,'' in \emph{Rendiconti della Scuola Internazionale di Fisica ``Enrico Fermi,'' Corso X} (Zanichelli, Bologna, 1960), pp.~294--315.
+
+\bibitem{OnsagerDupuis1962}
+L.~Onsager and M.~Dupuis, ``The electrical properties of ice,'' in \emph{Electrolytes}, edited by B.~Pesce (Pergamon, Oxford, 1962), pp.~27--46.
+
+\bibitem{DiMarzioStillinger1964}
+E.~A.~DiMarzio and F.~H.~Stillinger, Jr., ``Residual entropy of ice,'' \emph{J. Chem. Phys.} \textbf{40}, 1577--1581 (1964). \href{https://doi.org/10.1063/1.1725363}{doi:10.1063/1.1725363}
+
+\bibitem{Nagle1966}
+J.~F.~Nagle, ``Lattice statistics of hydrogen bonded crystals. I. The residual entropy of ice,'' \emph{J. Math. Phys.} \textbf{7}, 1484--1491 (1966). \href{https://doi.org/10.1063/1.1705058}{doi:10.1063/1.1705058}
+
+\bibitem{BarkemaNewman1998}
+G.~T.~Barkema and M.~E.~J.~Newman, ``Monte Carlo simulation of ice models,'' \emph{Phys. Rev. E} \textbf{57}, 1155--1166 (1998). \href{https://doi.org/10.1103/PhysRevE.57.1155}{doi:10.1103/PhysRevE.57.1155}
+
+\bibitem{BergMugurumaOkamoto2007}
+B.~A.~Berg, C.~Muguruma, and Y.~Okamoto, ``Residual entropy of ordinary ice from multicanonical simulations,'' \emph{Phys. Rev. B} \textbf{75}, 092202 (2007). \href{https://doi.org/10.1103/PhysRevB.75.092202}{doi:10.1103/PhysRevB.75.092202}
+
+\bibitem{HerreroRamirez2013}
+C.~P.~Herrero and R.~Ram\'irez, ``Configurational entropy of ice from thermodynamic integration,'' \emph{Chem. Phys. Lett.} \textbf{568--569}, 70--74 (2013). \href{https://doi.org/10.1016/j.cplett.2013.03.010}{doi:10.1016/j.cplett.2013.03.010}
+
+\bibitem{HerreroRamirez2014}
+C.~P.~Herrero and R.~Ram\'irez, ``Configurational entropy of hydrogen-disordered ice polymorphs,'' \emph{J. Chem. Phys.} \textbf{140}, 234502 (2014). \href{https://doi.org/10.1063/1.4882650}{doi:10.1063/1.4882650}
+
+\bibitem{Kolafa2014}
+J.~Kolafa, ``Residual entropy of ices and clathrates from Monte Carlo simulation,'' \emph{J. Chem. Phys.} \textbf{140}, 204507 (2014). \href{https://doi.org/10.1063/1.4879061}{doi:10.1063/1.4879061}
+
+\bibitem{Vanderstraeten2018}
+L.~Vanderstraeten, B.~Vanhecke, and F.~Verstraete, ``Residual entropies for three-dimensional frustrated spin systems with tensor networks,'' \emph{Phys. Rev. E} \textbf{98}, 042145 (2018). \href{https://doi.org/10.1103/PhysRevE.98.042145}{doi:10.1103/PhysRevE.98.042145}
+
+\bibitem{LiCenWangYang2024}
+D.-Z.~Li, Y.-J.~Cen, X.~Wang, and X.-B.~Yang, ``Residual entropy of ice: A study based on transfer matrices,'' \emph{Phys. Rev. B} \textbf{110}, 195414 (2024). \href{https://doi.org/10.1103/PhysRevB.110.195414}{doi:10.1103/PhysRevB.110.195414}
+
+\bibitem{XuLinZhang2025}
+X.-Z.~Xu, T.-Y.~Lin, and G.-M.~Zhang, ``Equivalence of residual entropy of hexagonal and cubic ices from tensor network methods,'' \href{https://arxiv.org/abs/2511.22477}{arXiv:2511.22477} (2025).
+
+\bibitem{ChenRan2026}
+Z.~Chen and S.~Ran, ``Hexagonal stacking maximizes proton configurational entropy among Ice-I polytypes,'' \href{https://arxiv.org/abs/2608.07613}{arXiv:2608.07613} (2026).
+
+\bibitem{Henley2010}
+C.~L.~Henley, ``The `Coulomb phase' in frustrated systems,'' \emph{Annu. Rev. Condens. Matter Phys.} \textbf{1}, 179--210 (2010). \href{https://doi.org/10.1146/annurev-conmatphys-070909-104138}{doi:10.1146/annurev-conmatphys-070909-104138}
+
+\bibitem{Higham2002}
+N.~J.~Higham, \emph{Accuracy and Stability of Numerical Algorithms}, 2nd ed. (SIAM, Philadelphia, 2002).
+
+\end{thebibliography}
+
+\end{document}

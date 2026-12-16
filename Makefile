@@ -22,17 +22,23 @@ BIN_DIR := bin
 
 CORE_TARGETS := \
   $(BIN_DIR)/theorem1_witness_prod \
+  $(BIN_DIR)/theorem1_sys_check \
   $(BIN_DIR)/optimize_p_odd_basis \
   $(BIN_DIR)/ice3d_series \
   $(BIN_DIR)/ice3d_tm \
   $(BIN_DIR)/theorem2b_rosette_sweep \
+  $(BIN_DIR)/theorem2d_dual_lower \
   $(BIN_DIR)/theorem2d_dual_sliced \
   $(BIN_DIR)/max395_theorem2b_12t \
   $(BIN_DIR)/verify_12t
 
-.PHONY: all verify verify-lean verify-lower paper paper-en paper-ja clean
+.PHONY: all test verify verify-fast verify-lean verify-lower paper paper-en paper-ja clean
 
 all: $(BIN_DIR) $(CORE_TARGETS)
+
+# Automated verification suite for all claims C1-C6 & bilingual manuscript sync (~11s)
+test:
+	python3 -m unittest discover -s tests -v
 
 $(BIN_DIR):
 	mkdir -p $(BIN_DIR)
@@ -43,11 +49,15 @@ $(BIN_DIR)/%: src/%.cpp | $(BIN_DIR)
 $(BIN_DIR)/verify_12t: scripts/verify_theorem2b_12t_standalone.cpp | $(BIN_DIR)
 	$(ENV_PREFIX) $(CXX) $(CXXFLAGS) $< -o $@
 
-# Zero-dependency independent Python verification of the certified upper bound (~3.7s)
+# Zero-float, 100-bit pure-integer rigorous interval-arithmetic verification (~12s)
 verify:
+	python3 scripts/verify_theorem2b_interval.py data/theorem2b_rosette_best_cert.txt
+
+# Fast IEEE-754 double-precision cross-check (~3.7s)
+verify-fast:
 	python3 scripts/verify_theorem2b_cert.py data/theorem2b_rosette_best_cert.txt
 
-# Machine-check all mathematical proofs in Lean 4 (zero sorry)
+# Machine-check abstract algebraic and variational lemmas in Lean 4 (zero sorry)
 verify-lean:
 	cd lean && lake build
 
@@ -58,10 +68,10 @@ verify-lower: $(BIN_DIR)/theorem2d_dual_sliced
 paper: paper-en paper-ja
 
 paper-en:
-	cd paper && pdflatex -interaction=nonstopmode ice_entropy_chemrxiv.tex && pdflatex -interaction=nonstopmode ice_entropy_chemrxiv.tex
+	cd paper && pdflatex -interaction=nonstopmode M2026G_chemrxiv.tex && pdflatex -interaction=nonstopmode M2026G_chemrxiv.tex
 
 paper-ja:
-	cd paper && lualatex -interaction=nonstopmode ice_entropy_ja.tex && lualatex -interaction=nonstopmode ice_entropy_ja.tex
+	cd paper && lualatex -interaction=nonstopmode M2026G_ja.tex && lualatex -interaction=nonstopmode M2026G_ja.tex
 
 clean:
 	rm -rf $(BIN_DIR) paper/*.aux paper/*.log paper/*.out paper/*.fls paper/*.fdb_latexmk
