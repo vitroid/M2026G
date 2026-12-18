@@ -1,0 +1,70 @@
+{
+  "@context": "https://w3id.org/codemeta/3.0",
+  "@type": "SoftwareSourceCode",
+  "name": "M2026G: Evidence for Strictly Higher Residual Entropy in Hexagonal than Cubic Ice and Certified Deterministic Bounds",
+  "description": "Reproducibility archive, C++20 solvers, zero-float 100-bit integer interval-arithmetic upper-bound verifier, Collatz-Wielandt open-tube lower-bound engines, Lean 4 formalization of 20 abstract algebraic and variational lemmas, machine-readable claims specification, automated verification test suite, and bilingual LaTeX manuscripts accompanying \"Evidence for Strictly Higher Residual Entropy in Hexagonal than Cubic Ice and Certified Deterministic Bounds\" (ChemRxiv, 2026).",
+  "version": "1.0.0",
+  "datePublished": "2026-12-16",
+  "codeRepository": "https://github.com/vitroid/M2026G",
+  "url": "https://chemrxiv.org/doi/full/10.26434/chemrxiv.15013629/v1",
+  "license": [
+    "https://spdx.org/licenses/MIT",
+    "https://spdx.org/licenses/CC-BY-4.0"
+  ],
+  "author": [
+    {
+      "@type": "Person",
+      "givenName": "Masakazu",
+      "familyName": "Matsumoto",
+      "email": "vitroid@gmail.com",
+      "affiliation": {
+        "@type": "Organization",
+        "name": "Research Institute for Interdisciplinary Science, Okayama University"
+      }
+    }
+  ],
+  "programmingLanguage": [
+    "C++",
+    "Python",
+    "Lean 4",
+    "LaTeX"
+  ],
+  "keywords": [
+    "water ice",
+    "residual entropy",
+    "hexagonal and cubic ice",
+    "transfer operator",
+    "variational bounds",
+    "computer-assisted proof",
+    "interval arithmetic",
+    "Lean 4",
+    "agent-native research artifact",
+    "agent-native-paper"
+  ],
+  "identifier": [
+    "swh:1:rel:7ab4badd3100fe4499404db8f1192c53b56f0718",
+    "swh:1:rev:faec8dd2a95a51658ed0b414c1aa8d9131e51943"
+  ],
+  "referencePublication": {
+    "@type": "ScholarlyArticle",
+    "name": "Evidence for Strictly Higher Residual Entropy in Hexagonal than Cubic Ice and Certified Deterministic Bounds",
+    "author": [
+      {
+        "@type": "Person",
+        "givenName": "Masakazu",
+        "familyName": "Matsumoto",
+        "affiliation": {
+          "@type": "Organization",
+          "name": "Research Institute for Interdisciplinary Science, Okayama University"
+        }
+      }
+    ],
+    "datePublished": "2026",
+    "isPartOf": {
+      "@type": "Periodical",
+      "name": "ChemRxiv"
+    },
+    "identifier": "https://doi.org/10.26434/chemrxiv.15013629/v1",
+    "url": "https://chemrxiv.org/doi/full/10.26434/chemrxiv.15013629/v1"
+  }
+}
